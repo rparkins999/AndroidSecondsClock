@@ -55,6 +55,7 @@ public class WidgetConfigureActivity extends ConfigureActivity
     private static final int TEXT_STYLE_EMOJI = FORMATPROFILE_VERTICAL + 1;
     private static final int WIDGET_NAME = TEXT_STYLE_EMOJI + 1;
     private static final int ANALOG_MODE = WIDGET_NAME + 1;
+    private static final int LINE_COLORS = ANALOG_MODE + 1;
 
     private int widgetId;
     private int maxHeight = 121;
@@ -100,6 +101,7 @@ public class WidgetConfigureActivity extends ConfigureActivity
     private CheckBox showSecondsCheckBox;
     private CheckBox showNextAlarmCheckBox;
     private CheckBox analogModeCheckBox;
+    private CheckBox lineColorsCheckBox;
     private Button bgButton;
     private Button fgButton;
     private Button chooseButton;
@@ -150,6 +152,8 @@ public class WidgetConfigureActivity extends ConfigureActivity
             case FORMATHELP: doToast(R.string.widget_format_help); return true;
             case NEXTALARM: doToast(R.string.next_alarm_source_help); return true;
             case ANALOG_MODE: doToast(R.string.widget_analog_mode_help); return true;
+            case LINE_COLORS:
+                doToast(R.string.line_color_automatic_help); return true;
             case FORMATMODE: doToast(R.string.widgetconfighelp); return true;
             case WIDGET_NAME: doToast(R.string.widget_name_help); return true;
             case DONEBUTTON: doToast(R.string.donehelp); return true;
@@ -212,6 +216,13 @@ public class WidgetConfigureActivity extends ConfigureActivity
         if (buttonView.getId() == NEXTALARM) {
             m_prefs.edit().putBoolean(m_key + "showNextAlarm", isChecked).apply();
             updateFromCheckBox();
+            return;
+        }
+        if (buttonView.getId() == LINE_COLORS) {
+            m_prefs.edit().putBoolean(
+                    LineColors.enabledKey(m_key), isChecked).apply();
+            updateDemo();
+            updateWidget();
             return;
         }
         if (buttonView.getId() == TEXT_STYLE_EMOJI) {
@@ -510,10 +521,22 @@ public class WidgetConfigureActivity extends ConfigureActivity
                     showWeekDay, showShortDate, showMonthDay, showMonth,
                     showYear, showNextAlarmCheckBox != null
                             && showNextAlarmCheckBox.isChecked(), nextAlarm);
+            CharSequence dateFormat12 = f.time12 + f.rest;
+            CharSequence dateFormat24 = f.time24 + f.rest;
+            if (LineColors.automaticEnabled(m_prefs, m_key)) {
+                dateFormat12 = LineColors.colorCheckboxFormat(
+                        dateFormat12, m_prefs, m_key, 1, m_fgcolour);
+                dateFormat24 = LineColors.colorCheckboxFormat(
+                        dateFormat24, m_prefs, m_key, 1, m_fgcolour);
+            }
             analogDateDemo.setTextColor(m_fgcolour);
-            analogDateDemo.setFormat12Hour(f.time12 + f.rest);
-            analogDateDemo.setFormat24Hour(f.time24 + f.rest);
+            analogDateDemo.setFormat12Hour(dateFormat12);
+            analogDateDemo.setFormat24Hour(dateFormat24);
             analogDateDemo.setLines(f.lines);
+            analogDateDemo.setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                    CheckboxFormatTextSizing.widgetTextSizePx(
+                    this, minWidth, maxHeight, f.time12 + f.rest,
+                    f.time24 + f.rest, f.lines, true));
             analogDateDemo.setVisibility(f.rest.isEmpty() ? View.GONE : View.VISIBLE);
             configureAnalogPreviewHands(analogDemo, true, true, showSeconds);
         } else if (advancedFormatMode) {
@@ -528,25 +551,39 @@ public class WidgetConfigureActivity extends ConfigureActivity
         demo.setTextColor(m_fgcolour);
         if (!checkboxAnalog
                 && !(advancedFormatMode && AnalogFormat.containsClock(format))) {
-            demo.setFormat12Hour(f.time12 + f.rest);
-            demo.setFormat24Hour(f.time24 + f.rest);
+            CharSequence demoFormat12 = f.time12 + f.rest;
+            CharSequence demoFormat24 = f.time24 + f.rest;
+            if (!advancedFormatMode
+                    && LineColors.automaticEnabled(m_prefs, m_key)) {
+                demoFormat12 = LineColors.colorCheckboxFormat(
+                        demoFormat12, m_prefs, m_key, 0, m_fgcolour);
+                demoFormat24 = LineColors.colorCheckboxFormat(
+                        demoFormat24, m_prefs, m_key, 0, m_fgcolour);
+            }
+            demo.setFormat12Hour(demoFormat12);
+            demo.setFormat24Hour(demoFormat24);
             demo.setLines(f.lines);
         }
-        int width = (int)(minWidth * m_density);
-        int height = (int)(maxHeight * m_density);
-        demo.setMinimumWidth(width);
-        demo.setMaxWidth(width);
-        demo.setMinimumHeight(height);
-        demo.setMaxHeight(height);
-        demo.setAutoSizeTextTypeUniformWithConfiguration(
-            10, 3000,
-            3, TypedValue.COMPLEX_UNIT_PX);
+        // Use the same pixel bounds that CheckboxFormatTextSizing measured.
+        // Truncating a fractional dp conversion can wrap a month that just fits.
+        int width = Math.round(minWidth * m_density);
+        int height = Math.round(maxHeight * m_density);
+        demo.setLayoutParams(new LinearLayout.LayoutParams(width, height));
+        if (!advancedFormatMode && !checkboxAnalog) {
+            demo.setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                    CheckboxFormatTextSizing.widgetTextSizePx(
+                    this, minWidth, maxHeight, f.time12 + f.rest,
+                    f.time24 + f.rest, f.lines, false));
+        }
         analogDemo.setMinimumWidth(width);
         analogDemo.setMinimumHeight(0);
         analogPreview.setMinimumWidth(width);
         analogPreview.setMinimumHeight(height);
         analogPreview.setLayoutParams(new LinearLayout.LayoutParams(width, height));
-        analogDemo.setColor(m_fgcolour);
+        analogDemo.setColor(checkboxAnalog
+                ? LineColors.checkboxLineColor(
+                        m_prefs, m_key, 0, m_fgcolour)
+                : m_fgcolour);
         showPreview();
     }
 
@@ -619,38 +656,48 @@ public class WidgetConfigureActivity extends ConfigureActivity
         LinearLayout result = new LinearLayout(this);
         result.setOrientation(LinearLayout.VERTICAL);
         result.setBackgroundColor(m_bgcolour);
-        int width = (int)(minWidth * m_density);
-        int height = (int)(maxHeight * m_density);
+        int width = Math.round(minWidth * m_density);
+        int height = Math.round(maxHeight * m_density);
         result.setMinimumWidth(width);
         result.setMinimumHeight(height);
         result.setLayoutParams(new LinearLayout.LayoutParams(width, height));
+        if (rendered.usesUniformTextLayout()) {
+            result.setGravity(Gravity.CENTER);
+            String pattern = rendered.multilineTextPattern();
+            float sizePx = CheckboxFormatTextSizing.widgetTextSizePx(
+                    this, minWidth, maxHeight, pattern, pattern,
+                    rendered.lines.size(), false);
+            for (AnalogFormatRenderer.Line line : rendered.lines) {
+                TextClock clock = (TextClock) getLayoutInflater().inflate(
+                        R.layout.widget_checkbox_clock_line, result, false);
+                clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, sizePx);
+                clock.setTextColor(advancedPreviewLineColor(line));
+                clock.setFormat12Hour(line.textPattern());
+                clock.setFormat24Hour(line.textPattern());
+                result.addView(clock);
+            }
+            return result;
+        }
         float totalWeight = 0.0F;
-        boolean hasWrappingText = false;
         for (AnalogFormatRenderer.Line line : rendered.lines) {
-            String pattern = advancedPreviewLinePattern(line);
-            boolean longText = !line.emphasized && line.hands == null
-                    && pattern.length() > 32;
-            hasWrappingText |= longText;
             totalWeight += AdvancedPreviewTextSizing.rowWeight(
-                    line.hands != null, longText, line.emphasized,
+                    line.hands != null, line.emphasized,
                     rendered.hasAnalog);
         }
         if (totalWeight <= 0.0F) totalWeight = 1.0F;
         float topOffsetPx = AdvancedPreviewTextSizing.topOffsetPx(
-                width, height, !hasWrappingText, rendered.hasAnalog);
+                width, height, rendered.hasAnalog);
         result.setGravity(Gravity.TOP);
         result.setPadding(0, Math.round(topOffsetPx), 0, 0);
         float weightSum = AdvancedPreviewTextSizing.layoutWeightSum(
-                totalWeight, width, height, !hasWrappingText,
+                totalWeight, width, height,
                 rendered.hasAnalog);
         result.setWeightSum(weightSum);
         for (int lineIndex = 0; lineIndex < rendered.lines.size(); ++lineIndex) {
             AnalogFormatRenderer.Line line = rendered.lines.get(lineIndex);
-            StringBuilder linePattern = advancedPreviewLinePatternBuilder(line);
-            boolean longText = line.hands == null && !line.emphasized
-                    && linePattern.length() > 32;
+            int lineColor = advancedPreviewLineColor(line);
             float weight = AdvancedPreviewTextSizing.rowWeight(
-                    line.hands != null, longText, line.emphasized,
+                    line.hands != null, line.emphasized,
                     rendered.hasAnalog);
             if (line.hands != null) {
                 LinearLayout row = new LinearLayout(this);
@@ -660,7 +707,7 @@ public class WidgetConfigureActivity extends ConfigureActivity
                         ViewGroup.LayoutParams.MATCH_PARENT, 0, 2.5F));
                 AnalogClockView clock = new AnalogClockView(this);
                 clock.setBackgroundColor(m_bgcolour);
-                clock.setColor(m_fgcolour);
+                clock.setColor(lineColor);
                 clock.setHands(line.hands.hour, line.hands.minute,
                         line.hands.second);
                 clock.setTime(Calendar.getInstance());
@@ -668,40 +715,31 @@ public class WidgetConfigureActivity extends ConfigureActivity
                         0, ViewGroup.LayoutParams.MATCH_PARENT, 1.0F));
                 continue;
             }
-            addAdvancedFormatPreviewTextBlock(result, linePattern,
-                    longText, line.emphasized,
+            addAdvancedFormatPreviewTextBlock(result, line.textPattern(),
+                    line.emphasized,
                     line.emphasized && rendered.hasAnalog && lineIndex > 0,
-                    weight);
+                    weight, lineColor);
         }
         return result;
     }
 
-    private StringBuilder advancedPreviewLinePatternBuilder(
-            AnalogFormatRenderer.Line line) {
-        StringBuilder result = new StringBuilder();
-        for (AnalogFormatRenderer.Part part : line.parts) {
-            if (!part.analog) result.append(part.pattern);
-        }
-        return result;
-    }
-
-    private String advancedPreviewLinePattern(
-            AnalogFormatRenderer.Line line) {
-        return advancedPreviewLinePatternBuilder(line).toString();
+    private int advancedPreviewLineColor(AnalogFormatRenderer.Line line) {
+        return line.randomColor ? LineColors.withBaseAlpha(
+                LineColors.colorForLine(m_prefs, line.lineIndex), m_fgcolour) : m_fgcolour;
     }
 
     private void addAdvancedFormatPreviewTextBlock(
-            LinearLayout result, StringBuilder format,
-            boolean longText, boolean emphasized, boolean alignToPrevious,
-            float weight) {
+            LinearLayout result, String format,
+            boolean emphasized, boolean alignToPrevious,
+            float weight, int textColor) {
         TextClock text = new TextClock(this);
         text.setIncludeFontPadding(false);
         text.setGravity(emphasized && alignToPrevious
                 ? Gravity.TOP | Gravity.CENTER_HORIZONTAL : Gravity.CENTER);
-        text.setTextColor(m_fgcolour);
-        text.setSingleLine(!longText || emphasized);
-        text.setFormat12Hour(format.toString());
-        text.setFormat24Hour(format.toString());
+        text.setTextColor(textColor);
+        text.setMaxLines(1);
+        text.setFormat12Hour(format);
+        text.setFormat24Hour(format);
         text.setAutoSizeTextTypeUniformWithConfiguration(
                 1, 3000, 1, TypedValue.COMPLEX_UNIT_PX);
         result.addView(text, new LinearLayout.LayoutParams(
@@ -714,7 +752,7 @@ public class WidgetConfigureActivity extends ConfigureActivity
         if (advancedFormatMode) {
             demobox.addView(makeAdvancedFormatPreview());
         } else if (analogMode && !advancedFormatMode) {
-            ensureAnalogPreviewChildren();
+            rebuildCheckboxAnalogPreview();
             demobox.addView(analogPreview);
         } else {
             demobox.addView(demo);
@@ -722,15 +760,12 @@ public class WidgetConfigureActivity extends ConfigureActivity
         refreshAnalogPreviewTicker();
     }
 
-    private void ensureAnalogPreviewChildren() {
-        if (analogDemo.getParent() == null) {
-            analogPreview.addView(analogDemo, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 2.5F));
-        }
-        if (analogDateDemo.getParent() == null) {
-            analogPreview.addView(analogDateDemo, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.5F));
-        }
+    private void rebuildCheckboxAnalogPreview() {
+        analogPreview.removeAllViews();
+        analogPreview.addView(analogDemo, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 2.5F));
+        analogPreview.addView(analogDateDemo, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.5F));
     }
 
     private void refreshAnalogPreviewTicker() {
@@ -764,7 +799,10 @@ public class WidgetConfigureActivity extends ConfigureActivity
         if (demo != null) demo.setTextColor(m_fgcolour);
         if (analogDateDemo != null) analogDateDemo.setTextColor(m_fgcolour);
         if (analogDemo != null) {
-            analogDemo.setColor(m_fgcolour);
+            analogDemo.setColor(!advancedFormatMode && analogMode
+                    ? LineColors.checkboxLineColor(
+                            m_prefs, m_key, 0, m_fgcolour)
+                    : m_fgcolour);
         }
         if (demobox != null && demobox.getChildCount() > 0) showPreview();
     }
@@ -916,6 +954,7 @@ public class WidgetConfigureActivity extends ConfigureActivity
         editor.addView(showLongMonthCheckBox, lpWrapWrap);
         editor.addView(showYearCheckBox, lpWrapWrap);
         editor.addView(showNextAlarmCheckBox, lpWrapWrap);
+        editor.addView(lineColorsCheckBox, lpWrapWrap);
         TextView alarmHelp = new TextView(this);
         alarmHelp.setText(R.string.next_alarm_source_help);
         editor.addView(alarmHelp, lpMatchWrap);
@@ -1002,6 +1041,8 @@ public class WidgetConfigureActivity extends ConfigureActivity
                 new FormatToken(R.string.format_token_percent, "%%"), null);
         addFormatTokenRow(guide,
                 new FormatToken(R.string.format_token_analog_clock, "%C\n", 2), null);
+        addFormatTokenRow(guide,
+                new FormatToken(R.string.format_token_random_color, "%Q"), null);
         TextView analogHint = new TextView(this);
         analogHint.setText(R.string.widget_format_analog_hint);
         guide.addView(analogHint, lpMatchWrap);
@@ -1404,6 +1445,13 @@ public class WidgetConfigureActivity extends ConfigureActivity
                 m_prefs.getBoolean(m_key + "showNextAlarm", false));
         showNextAlarmCheckBox.setOnCheckedChangeListener(this);
         showNextAlarmCheckBox.setOnLongClickListener(this);
+        lineColorsCheckBox = new CheckBox(this);
+        lineColorsCheckBox.setId(LINE_COLORS);
+        lineColorsCheckBox.setText(R.string.line_color_automatic);
+        lineColorsCheckBox.setChecked(
+                LineColors.automaticEnabled(m_prefs, m_key));
+        lineColorsCheckBox.setOnCheckedChangeListener(this);
+        lineColorsCheckBox.setOnLongClickListener(this);
         analogModeCheckBox = new CheckBox(this);
         analogModeCheckBox.setId(ANALOG_MODE);
         analogModeCheckBox.setText(R.string.widget_analog_mode);
@@ -1448,9 +1496,10 @@ public class WidgetConfigureActivity extends ConfigureActivity
         formatModeButton.setAllCaps(false);
         formatModeButton.setOnClickListener(this);
         formatModeButton.setOnLongClickListener(this);
-        demo = new TextClock(this);
+        demo = new CheckboxTextClock(this);
         demo.setId(WIDGETDEMO);
-        demo.setGravity(Gravity.CENTER_HORIZONTAL);
+        demo.setGravity(Gravity.CENTER);
+        demo.setIncludeFontPadding(false);
         demo.setBackgroundColor(m_bgcolour);
         demo.setTextColor(m_fgcolour);
         demo.setOnLongClickListener(this);
@@ -1465,11 +1514,10 @@ public class WidgetConfigureActivity extends ConfigureActivity
         analogPreview.setBackgroundColor(m_bgcolour);
         analogPreview.addView(analogDemo, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 2.5F));
-        analogDateDemo = new TextClock(this);
+        analogDateDemo = new CheckboxTextClock(this);
         analogDateDemo.setGravity(Gravity.CENTER);
+        analogDateDemo.setIncludeFontPadding(false);
         analogDateDemo.setTextColor(m_fgcolour);
-        analogDateDemo.setAutoSizeTextTypeUniformWithConfiguration(
-                10, 3000, 3, TypedValue.COMPLEX_UNIT_PX);
         analogPreview.addView(analogDateDemo, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.5F));
         demobox = new LinearLayout(this);

@@ -35,6 +35,7 @@ import android.widget.RemoteViews;
 import android.widget.Toast;
 
 import java.util.Calendar;
+import java.util.List;
 import java.util.Objects;
 
 /*
@@ -103,6 +104,8 @@ public class SecondsClockWidget extends AppWidgetProvider {
                     .putInt(key + "showYear", prefs.getInt("WshowYear", 1))
                     .putBoolean(key + "showNextAlarm",
                             prefs.getBoolean("WshowNextAlarm", false))
+                    .putBoolean(LineColors.enabledKey(key),
+                            LineColors.automaticEnabled(prefs, "W"))
                     .putInt(key + "bgcolour", bgcolour)
                     .putInt(key + "fgcolour", fgcolour)
                     .putInt(key + "touchaction", touchaction)
@@ -164,15 +167,26 @@ public class SecondsClockWidget extends AppWidgetProvider {
                     FormatProfiles.isHorizontalWidget(minWidth, maxHeight));
         }
         boolean checkboxAnalog = analogMode && !advancedFormatMode;
+        boolean checkboxAutomaticColors = !advancedFormatMode
+                && LineColors.automaticEnabled(prefs, key);
+        views.removeAllViews(R.id.appwidget_checkbox_format_container);
+        views.removeAllViews(R.id.appwidget_checkbox_analog_date_container);
         views.setViewVisibility(R.id.appwidget_analogclock,
                 checkboxAnalog ? android.view.View.VISIBLE : android.view.View.GONE);
         views.setViewVisibility(R.id.appwidget_analog_dateclock,
-                checkboxAnalog ? android.view.View.VISIBLE : android.view.View.GONE);
+                checkboxAnalog && !checkboxAutomaticColors
+                        ? android.view.View.VISIBLE : android.view.View.GONE);
+        views.setViewVisibility(R.id.appwidget_checkbox_format_container,
+                !checkboxAnalog && checkboxAutomaticColors
+                        ? android.view.View.VISIBLE : android.view.View.GONE);
+        views.setViewVisibility(R.id.appwidget_checkbox_analog_date_container,
+                checkboxAnalog && checkboxAutomaticColors
+                        ? android.view.View.VISIBLE : android.view.View.GONE);
         views.setViewVisibility(R.id.appwidget_format_container,
                 advancedFormatMode
                         ? android.view.View.VISIBLE : android.view.View.GONE);
         views.setViewVisibility(R.id.appwidget_textclock,
-                checkboxAnalog || advancedFormatMode
+                checkboxAnalog || advancedFormatMode || checkboxAutomaticColors
                         ? android.view.View.GONE : android.view.View.VISIBLE);
 
         if (advancedFormatMode) {
@@ -181,14 +195,16 @@ public class SecondsClockWidget extends AppWidgetProvider {
             }
             AnalogFormatRenderer.Result rendered = AnalogFormatRenderer.render(
                     format, nextAlarmTime, true);
-            addAdvancedFormat(context, views, rendered, fgcolour,
+            addAdvancedFormat(context, views, rendered, prefs, fgcolour,
                     minWidth, maxHeight);
         } else if (checkboxAnalog) {
             boolean showSeconds = prefs.getBoolean(
                     key + "showSeconds", prefs.getInt(key + "showTime", 2) == 2);
+            int dialColor = LineColors.checkboxLineColor(
+                    prefs, key, 0, fgcolour);
             views.setImageViewBitmap(R.id.appwidget_analog_dial,
-                    AnalogClockFace.createBitmap(fgcolour));
-            setAnalogHands(views, context, fgcolour, true, true,
+                    AnalogClockFace.createBitmap(dialColor));
+            setAnalogHands(views, context, dialColor, true, true,
                     showSeconds, R.id.appwidget_analog_hands,
                     R.id.appwidget_analog_hours_only,
                     R.id.appwidget_analog_minutes_only,
@@ -202,13 +218,32 @@ public class SecondsClockWidget extends AppWidgetProvider {
                     prefs.getInt(key + "showYear", 1),
                     prefs.getBoolean(key + "showNextAlarm", false),
                     nextAlarmTime);
-            views.setCharSequence(R.id.appwidget_analog_dateclock,
-                    "setFormat12Hour", f.time12 + f.rest);
-            views.setCharSequence(R.id.appwidget_analog_dateclock,
-                    "setFormat24Hour", f.time24 + f.rest);
-            views.setInt(R.id.appwidget_analog_dateclock, "setLines", f.lines);
-            views.setViewVisibility(R.id.appwidget_analog_dateclock,
-                    f.rest.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
+            CharSequence format12 = f.time12 + f.rest;
+            CharSequence format24 = f.time24 + f.rest;
+            float textSizePx = CheckboxFormatTextSizing.widgetTextSizePx(
+                    context, minWidth, maxHeight,
+                    format12.toString(), format24.toString(),
+                    f.lines, true);
+            if (checkboxAutomaticColors && !f.rest.isEmpty()) {
+                addCheckboxLines(context, views,
+                        R.id.appwidget_checkbox_analog_date_container,
+                        format12.toString(), format24.toString(), 1,
+                        key, textSizePx, prefs, fgcolour);
+            } else if (checkboxAutomaticColors) {
+                views.setViewVisibility(R.id.appwidget_checkbox_analog_date_container,
+                        android.view.View.GONE);
+            } else {
+                views.setTextViewTextSize(R.id.appwidget_analog_dateclock,
+                        android.util.TypedValue.COMPLEX_UNIT_PX, textSizePx);
+                views.setCharSequence(R.id.appwidget_analog_dateclock,
+                        "setFormat12Hour", format12);
+                views.setCharSequence(R.id.appwidget_analog_dateclock,
+                        "setFormat24Hour", format24);
+                views.setInt(R.id.appwidget_analog_dateclock, "setLines", f.lines);
+                views.setViewVisibility(R.id.appwidget_analog_dateclock,
+                        f.rest.isEmpty()
+                                ? android.view.View.GONE : android.view.View.VISIBLE);
+            }
         } else {
             f.setCheckboxes(context, minWidth, maxHeight,
                     prefs.getInt(key + "showTime", 2),
@@ -219,11 +254,26 @@ public class SecondsClockWidget extends AppWidgetProvider {
                     prefs.getInt(key + "showYear", 1),
                     prefs.getBoolean(key + "showNextAlarm", false),
                     nextAlarmTime);
-            views.setCharSequence(R.id.appwidget_textclock,
-                    "setFormat12Hour", f.time12 + f.rest);
-            views.setCharSequence(R.id.appwidget_textclock,
-                    "setFormat24Hour", f.time24 + f.rest);
-            views.setInt(R.id.appwidget_textclock, "setLines", f.lines);
+            CharSequence format12 = f.time12 + f.rest;
+            CharSequence format24 = f.time24 + f.rest;
+            float textSizePx = CheckboxFormatTextSizing.widgetTextSizePx(
+                    context, minWidth, maxHeight,
+                    format12.toString(), format24.toString(),
+                    f.lines, false);
+            if (checkboxAutomaticColors) {
+                addCheckboxLines(context, views,
+                        R.id.appwidget_checkbox_format_container,
+                        format12.toString(), format24.toString(), 0,
+                        key, textSizePx, prefs, fgcolour);
+            } else {
+                views.setTextViewTextSize(R.id.appwidget_textclock,
+                        android.util.TypedValue.COMPLEX_UNIT_PX, textSizePx);
+                views.setCharSequence(R.id.appwidget_textclock,
+                        "setFormat12Hour", format12);
+                views.setCharSequence(R.id.appwidget_textclock,
+                        "setFormat24Hour", format24);
+                views.setInt(R.id.appwidget_textclock, "setLines", f.lines);
+            }
         }
 
         // Make a click anywhere on the widget go to the switch in MainActivity.
@@ -235,6 +285,36 @@ public class SecondsClockWidget extends AppWidgetProvider {
         views.setOnClickPendingIntent(R.id.appwidget_root, pi);
 
         return views;
+    }
+
+    private static void addCheckboxLines(
+            Context context, RemoteViews parent, int containerId,
+            String format12, String format24, int firstLineIndex,
+            String preferencePrefix, float textSizePx,
+            SharedPreferences prefs, int baseColor) {
+        List<CheckboxFormatLines.Line> lines =
+                CheckboxFormatLines.split(format12, format24);
+        for (int index = 0; index < lines.size(); ++index) {
+            CheckboxFormatLines.Line line = lines.get(index);
+            addUniformTextLine(context, parent, containerId,
+                    line.format12, line.format24, textSizePx,
+                    LineColors.checkboxLineColor(
+                            prefs, preferencePrefix,
+                            firstLineIndex + index, baseColor));
+        }
+    }
+
+    private static void addUniformTextLine(
+            Context context, RemoteViews parent, int containerId,
+            String format12, String format24, float sizePx, int color) {
+        RemoteViews text = new RemoteViews(
+                context.getPackageName(), R.layout.widget_checkbox_clock_line);
+        int id = R.id.widget_checkbox_line_clock;
+        text.setTextViewTextSize(id, android.util.TypedValue.COMPLEX_UNIT_PX, sizePx);
+        text.setTextColor(id, color);
+        text.setCharSequence(id, "setFormat12Hour", format12);
+        text.setCharSequence(id, "setFormat24Hour", format24);
+        parent.addView(containerId, text);
     }
 
     private static boolean setRemoteViewIcon(
@@ -264,40 +344,54 @@ public class SecondsClockWidget extends AppWidgetProvider {
 
     private static void addAdvancedFormat(
             Context context, RemoteViews views,
-            AnalogFormatRenderer.Result rendered, int dialColor,
+            AnalogFormatRenderer.Result rendered, SharedPreferences prefs,
+            int dialColor,
             int minWidth, int maxHeight) {
         views.removeAllViews(R.id.appwidget_format_container);
+        if (rendered.usesUniformTextLayout()) {
+            int container = R.id.appwidget_format_container;
+            views.setInt(container, "setGravity", android.view.Gravity.CENTER);
+            views.setViewPadding(container, 0, 0, 0, 0);
+            String pattern = rendered.multilineTextPattern();
+            float sizePx = CheckboxFormatTextSizing.widgetTextSizePx(
+                    context, minWidth, maxHeight, pattern, pattern,
+                    rendered.lines.size(), false);
+            for (AnalogFormatRenderer.Line line : rendered.lines) {
+                int color = line.randomColor ? LineColors.withBaseAlpha(
+                        LineColors.colorForLine(prefs, line.lineIndex), dialColor) : dialColor;
+                addUniformTextLine(context, views, container,
+                        line.textPattern(), line.textPattern(), sizePx, color);
+            }
+            return;
+        }
+        views.setInt(R.id.appwidget_format_container, "setGravity", android.view.Gravity.TOP);
         float totalWeight = advancedFormatWeight(
                 rendered.lines, rendered.hasAnalog);
         float density = context.getResources().getDisplayMetrics().density;
         float availableWidthPx = minWidth * density;
         float availableHeightPx = maxHeight * density;
-        boolean hasWrappingText = advancedFormatHasWrappingText(rendered.lines);
         float topOffsetPx = AdvancedPreviewTextSizing.topOffsetPx(
                 availableWidthPx, availableHeightPx,
-                !hasWrappingText, rendered.hasAnalog);
+                rendered.hasAnalog);
         float weightSum = AdvancedPreviewTextSizing.layoutWeightSum(
                 totalWeight, availableWidthPx, availableHeightPx,
-                !hasWrappingText, rendered.hasAnalog);
+                rendered.hasAnalog);
         views.setViewPadding(R.id.appwidget_format_container,
                 0, Math.round(topOffsetPx), 0, 0);
         views.setFloat(R.id.appwidget_format_container,
                 "setWeightSum", weightSum);
         for (int lineIndex = 0; lineIndex < rendered.lines.size(); ++lineIndex) {
             AnalogFormatRenderer.Line line = rendered.lines.get(lineIndex);
+            boolean colorized = line.randomColor;
+            int lineColor = colorized
+                    ? LineColors.withBaseAlpha(
+                            LineColors.colorForLine(prefs, line.lineIndex), dialColor)
+                    : dialColor;
             if (line.hands == null) {
-                StringBuilder linePattern = new StringBuilder();
-                for (AnalogFormatRenderer.Part part : line.parts) {
-                    if (!part.analog) linePattern.append(part.pattern);
-                }
-                boolean longText = !line.emphasized
-                        && linePattern.length() > 32;
-                float weight = advancedTextLineWeight(
-                        longText, line.emphasized, rendered.hasAnalog);
-                addAdvancedTextLine(context, views, linePattern, longText,
+                addAdvancedTextLine(context, views, line.textPattern(),
                         line.emphasized, rendered.hasAnalog,
                         line.emphasized && rendered.hasAnalog && lineIndex > 0,
-                        dialColor);
+                        lineColor);
                 continue;
             }
 
@@ -306,8 +400,8 @@ public class SecondsClockWidget extends AppWidgetProvider {
             RemoteViews analog = new RemoteViews(
                     context.getPackageName(), R.layout.analog_clock_widget_inline);
             analog.setImageViewBitmap(R.id.appwidget_analog_dial,
-                    AnalogClockFace.createBitmap(dialColor));
-            setAnalogHands(analog, context, dialColor,
+                    AnalogClockFace.createBitmap(lineColor));
+            setAnalogHands(analog, context, lineColor,
                     line.hands.hour, line.hands.minute,
                     line.hands.second,
                     R.id.appwidget_analog_hands,
@@ -321,8 +415,8 @@ public class SecondsClockWidget extends AppWidgetProvider {
     }
 
     private static void addAdvancedTextLine(
-            Context context, RemoteViews views, StringBuilder format,
-            boolean longText, boolean emphasized, boolean formatHasAnalog,
+            Context context, RemoteViews views, String pattern,
+            boolean emphasized, boolean formatHasAnalog,
             boolean alignToPrevious, int textColor) {
         int layout = emphasized
                 ? formatHasAnalog
@@ -330,16 +424,9 @@ public class SecondsClockWidget extends AppWidgetProvider {
                                 ? R.layout.widget_format_text_line_emphasized
                                 : R.layout.widget_format_text_line_emphasized_centered
                         : R.layout.widget_format_text_line_emphasized_compact
-                : longText
-                        ? R.layout.widget_format_text_block
-                        : R.layout.widget_format_text_block_compact;
+                : R.layout.widget_format_text_block_compact;
         RemoteViews text = new RemoteViews(context.getPackageName(), layout);
         text.setTextColor(R.id.widget_format_text_block_clock, textColor);
-        String pattern = format.toString();
-        if (!longText || emphasized) {
-            text.setBoolean(R.id.widget_format_text_block_clock,
-                    "setSingleLine", true);
-        }
         text.setCharSequence(R.id.widget_format_text_block_clock,
                 "setFormat12Hour", pattern);
         text.setCharSequence(R.id.widget_format_text_block_clock,
@@ -352,39 +439,10 @@ public class SecondsClockWidget extends AppWidgetProvider {
             boolean formatHasAnalog) {
         float totalWeight = 0.0F;
         for (AnalogFormatRenderer.Line line : lines) {
-            if (line.hands != null) {
-                totalWeight += AdvancedPreviewTextSizing.rowWeight(
-                        true, false, false, formatHasAnalog);
-                continue;
-            }
-            int patternLength = 0;
-            for (AnalogFormatRenderer.Part part : line.parts) {
-                if (!part.analog) patternLength += part.pattern.length();
-            }
-            boolean longText = !line.emphasized && patternLength > 32;
-            totalWeight += advancedTextLineWeight(
-                    longText, line.emphasized, formatHasAnalog);
+            totalWeight += AdvancedPreviewTextSizing.rowWeight(
+                    line.hands != null, line.emphasized, formatHasAnalog);
         }
         return totalWeight > 0.0F ? totalWeight : 1.0F;
-    }
-
-    private static float advancedTextLineWeight(
-            boolean longText, boolean emphasized, boolean formatHasAnalog) {
-        return AdvancedPreviewTextSizing.rowWeight(
-                false, longText, emphasized, formatHasAnalog);
-    }
-
-    private static boolean advancedFormatHasWrappingText(
-            java.util.List<AnalogFormatRenderer.Line> lines) {
-        for (AnalogFormatRenderer.Line line : lines) {
-            if (line.hands != null || line.emphasized) continue;
-            int patternLength = 0;
-            for (AnalogFormatRenderer.Part part : line.parts) {
-                if (!part.analog) patternLength += part.pattern.length();
-            }
-            if (patternLength > 32) return true;
-        }
-        return false;
     }
 
     private static void setAnalogHands(
@@ -395,6 +453,7 @@ public class SecondsClockWidget extends AppWidgetProvider {
                 ? minute ? bothId : hourId
                 : minute ? minuteId : noneId;
         int[] clockIds = {bothId, hourId, minuteId, noneId};
+        // AnalogClock exposes RemoteViews hand tinting only on API 36+.
         ColorStateList handColors = Build.VERSION.SDK_INT >= 36
                 ? ColorStateList.valueOf(handColor) : null;
         for (int clockId : clockIds) {
@@ -479,6 +538,17 @@ public class SecondsClockWidget extends AppWidgetProvider {
         } else {
             alarmManager.set(AlarmManager.RTC_WAKEUP, expiryTime, refresh);
         }
+    }
+
+    static void requestUpdateAll(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        int[] widgetIds = manager.getAppWidgetIds(
+                new ComponentName(context, SecondsClockWidget.class));
+        if (widgetIds.length == 0) return;
+        Intent update = new Intent(context, SecondsClockWidget.class)
+                .setAction("uk.co.yahoo.p1rpp.UpdateWidget")
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, widgetIds);
+        context.sendBroadcast(update);
     }
 
     @SuppressLint("ApplySharedPref")

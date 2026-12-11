@@ -7,14 +7,12 @@ import static org.junit.Assert.assertTrue;
 public class AdvancedPreviewTextSizingTest {
     @Test
     public void advancedLinesKeepTheirIndependentLayoutWeights() {
-        assertTrue(AdvancedPreviewTextSizing.rowWeight(false, false, false, false)
-                < AdvancedPreviewTextSizing.rowWeight(false, false, true, false));
-        assertTrue(AdvancedPreviewTextSizing.rowWeight(false, false, true, false)
-                < AdvancedPreviewTextSizing.rowWeight(false, false, true, true));
-        assertTrue(AdvancedPreviewTextSizing.rowWeight(false, false, true, false)
-                > AdvancedPreviewTextSizing.rowWeight(false, false, false, false));
-        assertTrue(AdvancedPreviewTextSizing.rowWeight(true, false, false, true)
-                > AdvancedPreviewTextSizing.rowWeight(false, false, true, true));
+        assertTrue(AdvancedPreviewTextSizing.rowWeight(false, false, false)
+                < AdvancedPreviewTextSizing.rowWeight(false, true, false));
+        assertTrue(AdvancedPreviewTextSizing.rowWeight(false, true, false)
+                < AdvancedPreviewTextSizing.rowWeight(false, true, true));
+        assertTrue(AdvancedPreviewTextSizing.rowWeight(true, false, true)
+                > AdvancedPreviewTextSizing.rowWeight(false, true, true));
     }
 
     @Test
@@ -22,7 +20,7 @@ public class AdvancedPreviewTextSizingTest {
         float totalWeight = 5.1F;
 
         assertTrue(Math.abs(AdvancedPreviewTextSizing.layoutWeightSum(
-                totalWeight, 300.0F, 500.0F, true, true)
+                totalWeight, 300.0F, 500.0F, true)
                 - totalWeight) < 0.001F);
     }
 
@@ -32,9 +30,9 @@ public class AdvancedPreviewTextSizingTest {
         float width = 300.0F;
         float height = 900.0F;
         float topOffset = AdvancedPreviewTextSizing.topOffsetPx(
-                width, height, true, true);
+                width, height, true);
         float weightSum = AdvancedPreviewTextSizing.layoutWeightSum(
-                totalWeight, width, height, true, true);
+                totalWeight, width, height, true);
         float rowAreaHeight = height - topOffset;
         float occupiedHeight = rowAreaHeight * totalWeight / weightSum;
         float bottomFreeHeight = height - topOffset - occupiedHeight;
@@ -45,23 +43,14 @@ public class AdvancedPreviewTextSizingTest {
     }
 
     @Test
-    public void wrappingTextKeepsAllAvailableHeight() {
-        float totalWeight = 5.1F;
-
-        assertTrue(Math.abs(AdvancedPreviewTextSizing.layoutWeightSum(
-                totalWeight, 300.0F, 900.0F, false, false)
-                - totalWeight) < 0.001F);
-    }
-
-    @Test
     public void spareHeightOffsetsTextOnlyBlockByHalfTheBottomSpace() {
         float totalWeight = 2.0F;
         float width = 300.0F;
         float height = 450.0F;
         float topOffset = AdvancedPreviewTextSizing.topOffsetPx(
-                width, height, true, false);
+                width, height, false);
         float weightSum = AdvancedPreviewTextSizing.layoutWeightSum(
-                totalWeight, width, height, true, false);
+                totalWeight, width, height, false);
         float rowAreaHeight = height - topOffset;
         float occupiedHeight = rowAreaHeight * totalWeight / weightSum;
         float bottomFreeHeight = height - topOffset - occupiedHeight;
