@@ -265,6 +265,7 @@
     <string name="sevensegments">Seven-segment time font</string>
     <string name="sevensegmentshelp">Use a seven-segment font for time fields.</string>
     <string name="clockdemo">Half-size %1s preview. Tap to open the full-screen clock.</string>
+    <string name="clock_system_bars_hint">Pull down from the top quarter to show or hide the top and navigation bars. Tap to close the clock.</string>
     <string name="landscape">landscape</string>
     <string name="portrait">portrait</string>
     <string name="forcevertical">Stack time vertically</string>
