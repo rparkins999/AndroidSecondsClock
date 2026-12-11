@@ -7,14 +7,20 @@ package uk.co.yahoo.p1rpp.secondsclock;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.SpannedString;
+import android.text.style.ForegroundColorSpan;
 
 import java.security.SecureRandom;
+import java.util.List;
 
-/** Deterministic, high-contrast colors for advanced-format lines. */
+/** Deterministic, high-contrast colors for clock and widget lines. */
 final class LineColors {
-    static final String ENABLED_KEY = "WlineColorsEnabled";
+    static final String ENABLED_SUFFIX = "lineColorsEnabled";
     static final String PROFILE_KEY = "WlineColorProfile";
     static final String SEED_KEY = "WlineColorSeed";
+    private static final String WIDGET_DEFAULT_PREFIX = "W";
     static final String ACTION_CHANGED =
             "uk.co.yahoo.p1rpp.secondsclock.LINE_COLORS_CHANGED";
     static final int NORMAL = 0;
@@ -44,12 +50,87 @@ final class LineColors {
 
     private LineColors() {}
 
-    static boolean automaticEnabled(SharedPreferences prefs) {
-        return prefs.getBoolean(ENABLED_KEY, false);
+    static String enabledKey(String preferencePrefix) {
+        return preferencePrefix + ENABLED_SUFFIX;
     }
 
-    static boolean shouldColor(SharedPreferences prefs, boolean marked) {
-        return marked || automaticEnabled(prefs);
+    static boolean automaticEnabled(
+            SharedPreferences prefs, String preferencePrefix) {
+        String key = enabledKey(preferencePrefix);
+        if (prefs.contains(key)) return prefs.getBoolean(key, false);
+
+        // Older versions stored one shared switch in the widget-defaults
+        // preference. Seed each clock/widget once so it becomes independent.
+        boolean inherited = prefs.getBoolean(
+                enabledKey(WIDGET_DEFAULT_PREFIX), false);
+        prefs.edit().putBoolean(key, inherited).apply();
+        return inherited;
+    }
+
+    static int checkboxLineColor(
+            SharedPreferences prefs, String preferencePrefix,
+            int lineIndex, int baseColor) {
+        return automaticEnabled(prefs, preferencePrefix)
+                ? withBaseAlpha(colorForLine(prefs, lineIndex), baseColor)
+                : baseColor;
+    }
+
+    static CharSequence colorCheckboxFormat(
+            CharSequence format, SharedPreferences prefs,
+            String preferencePrefix, int firstLineIndex, int baseColor) {
+        if (format == null || format.length() == 0) return format;
+
+        List<CheckboxFormatLines.Line> lines =
+                CheckboxFormatLines.split(format.toString(), format.toString());
+        SpannableStringBuilder colored = new SpannableStringBuilder(format);
+        int lineStart = 0;
+        int lineIndex = 0;
+        for (int index = 0; index <= format.length(); ++index) {
+            if (index < format.length() && format.charAt(index) != '\n') continue;
+            if (index > lineStart && lineIndex < lines.size()) {
+                colored.setSpan(new ForegroundColorSpan(checkboxLineColor(
+                                prefs, preferencePrefix,
+                                firstLineIndex + lineIndex, baseColor)),
+                        lineStart, index, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            ++lineIndex;
+            lineStart = index + 1;
+        }
+        return colored;
+    }
+
+    static CharSequence colorFormattedText(
+            CharSequence text, CharSequence format) {
+        if (text == null || format == null || !(format instanceof Spanned)) {
+            return text;
+        }
+
+        Spanned styledFormat = (Spanned) format;
+        SpannableStringBuilder colored = new SpannableStringBuilder(text);
+        int formatStart = 0;
+        int textStart = 0;
+        while (formatStart < format.length() && textStart < text.length()) {
+            int formatEnd = lineEnd(format, formatStart);
+            int textEnd = lineEnd(text, textStart);
+            ForegroundColorSpan[] spans = styledFormat.getSpans(
+                    formatStart, formatEnd, ForegroundColorSpan.class);
+            if (formatEnd > formatStart && textEnd > textStart
+                    && spans.length > 0) {
+                colored.setSpan(new ForegroundColorSpan(
+                                spans[0].getForegroundColor()),
+                        textStart, textEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            if (formatEnd == format.length() || textEnd == text.length()) break;
+            formatStart = formatEnd + 1;
+            textStart = textEnd + 1;
+        }
+        return new SpannedString(colored);
+    }
+
+    private static int lineEnd(CharSequence text, int start) {
+        int end = start;
+        while (end < text.length() && text.charAt(end) != '\n') ++end;
+        return end;
     }
 
     static int colorForLine(SharedPreferences prefs, int lineIndex) {
