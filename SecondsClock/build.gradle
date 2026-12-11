@@ -186,8 +186,8 @@ android {
         if (applicationIdProperty != null) {
             applicationId APPLICATION_ID
         }
-        versionCode 88
-        versionName "2.7.1"
+        versionCode 89
+        versionName "2.8.0"
         minSdk 26
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         //noinspection ExpiredTargetSdkVersion

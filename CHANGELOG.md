@@ -2,6 +2,13 @@
 
 Release history, newest first. The number in parentheses is the Android version code.
 
+## 2.8.0 (89)
+
+- Add configurable per-line color palettes to full-screen clocks and widgets in Checkbox and Advanced modes.
+- Align widget previews with home-screen text sizing and keep explicit line breaks in Advanced formats.
+- Add a setting for how long reported alarms remain relevant.
+- Refresh the F-Droid description and release history.
+
 ## 2.7.1 (88)
 
 - Align the full-screen clock menu buttons when text wraps.
