@@ -47,6 +47,10 @@ final class AnalogFormatRenderer {
             this.lineIndex = lineIndex;
             this.hands = hands;
         }
+
+        String textPattern() {
+            return parts.isEmpty() ? "" : parts.get(0).pattern;
+        }
     }
 
     static final class Result {
@@ -58,6 +62,20 @@ final class AnalogFormatRenderer {
             this.lines = lines;
             this.hasAnalog = hasAnalog;
             this.hasSecondHand = hasSecondHand;
+        }
+
+        boolean usesUniformTextLayout() {
+            if (hasAnalog) return false;
+            for (Line line : lines) {
+                if (line.emphasized) return false;
+            }
+            return true;
+        }
+
+        String multilineTextPattern() {
+            List<String> patterns = new ArrayList<>(lines.size());
+            for (Line line : lines) patterns.add(line.textPattern());
+            return String.join("\n", patterns);
         }
     }
 

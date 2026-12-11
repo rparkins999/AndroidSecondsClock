@@ -10,4 +10,4 @@
     android:autoSizeTextType="uniform"
     android:gravity="center"
     android:includeFontPadding="false"
-    android:singleLine="true" />
+    android:maxLines="1" />

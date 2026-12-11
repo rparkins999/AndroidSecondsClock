@@ -5,6 +5,8 @@
 package uk.co.yahoo.p1rpp.secondsclock;
 
 import android.content.Context;
+import android.text.Layout;
+import android.text.TextPaint;
 import android.text.format.DateFormat;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
@@ -19,7 +21,7 @@ final class CheckboxFormatTextSizing {
 
     private CheckboxFormatTextSizing() {}
 
-    static float widgetTextSizeSp(
+    static float widgetTextSizePx(
             Context context, int minWidthDp, int maxHeightDp,
             String format12, String format24, int lineCount,
             boolean analogCheckboxMode) {
@@ -27,7 +29,6 @@ final class CheckboxFormatTextSizing {
         int maxTextSizePx = Math.round(TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_SP, DEFAULT_AUTO_SIZE_MAX_SP, metrics));
         float heightFraction = analogCheckboxMode ? 1.5F / 4.0F : 1.0F;
-        int minTextSizePx = analogCheckboxMode ? 12 : 16;
 
         TextClock sizingClock = new TextClock(context);
         sizingClock.setGravity(Gravity.CENTER);
@@ -47,7 +48,7 @@ final class CheckboxFormatTextSizing {
                     activeFormat, System.currentTimeMillis()));
         }
         sizingClock.setAutoSizeTextTypeUniformWithConfiguration(
-                minTextSizePx, maxTextSizePx, DEFAULT_AUTO_SIZE_STEP_PX,
+                1, maxTextSizePx, DEFAULT_AUTO_SIZE_STEP_PX,
                 TypedValue.COMPLEX_UNIT_PX);
 
         int widthPx = Math.max(1, Math.round(minWidthDp * metrics.density));
@@ -59,6 +60,13 @@ final class CheckboxFormatTextSizing {
                 View.MeasureSpec.makeMeasureSpec(
                         heightPx, View.MeasureSpec.EXACTLY));
         sizingClock.layout(0, 0, widthPx, heightPx);
-        return sizingClock.getTextSize() / metrics.scaledDensity;
+        // Older autosizers can accept a layout whose last line is clipped.
+        // Check the unwrapped width as well, since these breaks are fixed.
+        TextPaint paint = new TextPaint(sizingClock.getPaint());
+        while (paint.getTextSize() > 1
+                && Layout.getDesiredWidth(sizingClock.getText(), paint) > widthPx) {
+            paint.setTextSize(paint.getTextSize() - 1);
+        }
+        return paint.getTextSize();
     }
 }

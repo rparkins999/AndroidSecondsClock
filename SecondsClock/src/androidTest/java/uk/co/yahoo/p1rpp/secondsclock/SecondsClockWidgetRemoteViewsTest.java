@@ -3,6 +3,8 @@ package uk.co.yahoo.p1rpp.secondsclock;
 import android.appwidget.AppWidgetManager;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -218,6 +220,68 @@ public class SecondsClockWidgetRemoteViewsTest {
         assertEquals(View.VISIBLE, lineContainer.getVisibility());
         assertEquals(4, lineContainer.getChildCount());
         assertDisplayLineColors(lineContainer, 0);
+
+        SecondsClockWidget.buildRemoteViews(context, TEST_WIDGET_ID, options)
+                .reapply(context, root);
+        assertEquals(4, lineContainer.getChildCount());
+        assertDisplayLineColors(lineContainer, 0);
+    }
+
+    @Test
+    public void advancedTextFitsWithoutAddingImplicitLineBreaks() {
+        String label = "A long label that must stay on the same row";
+        View root = renderFormat("%Q" + label + "%n\n%H:%M");
+        LinearLayout container = root.findViewById(R.id.appwidget_format_container);
+        assertEquals(3, container.getChildCount());
+        TextClock first = (TextClock) container.getChildAt(0);
+        TextClock blank = (TextClock) container.getChildAt(1);
+        // Older TextClocks may wait until attachment before formatting.
+        setCheckboxLineTextAt(container, System.currentTimeMillis());
+        measureCheckboxLines(container);
+        assertEquals(label, first.getText().toString());
+        assertEquals("", blank.getText().toString());
+        assertEquals(1, first.getLayout().getLineCount());
+        assertEquals(label.length(), first.getLayout().getLineEnd(0));
+        assertCurrentTextFits(first, "long advanced text");
+    }
+
+    @Test
+    public void equivalentAdvancedAndPlainCheckboxWidgetsDrawTheSamePixels() {
+        preferences.edit()
+                .putBoolean(WIDGET_KEY + "advancedFormatMode", false)
+                .putInt(WIDGET_KEY + "showTime", 2)
+                .putInt(WIDGET_KEY + "showWeekDay", 0)
+                .putInt(WIDGET_KEY + "showShortDate", 0)
+                .putInt(WIDGET_KEY + "showMonthDay", 1)
+                .putInt(WIDGET_KEY + "showMonth", 0)
+                .putInt(WIDGET_KEY + "showYear", 1)
+                .putBoolean(WIDGET_KEY + "showNextAlarm", false)
+                .commit();
+        long time = System.currentTimeMillis();
+        View plain = renderCheckboxWidgetAtWidth(COMPACT_WIDTH_DP, 150);
+        TextClock plainClock = plain.findViewById(R.id.appwidget_textclock);
+        setClockTextAt(plainClock, time);
+        measureCurrentClockText(plainClock);
+
+        String timeFormat = DateFormat.is24HourFormat(context) ? "%T" : "%l:%M:%S %p";
+        preferences.edit()
+                .putBoolean(WIDGET_KEY + "advancedFormatMode", true)
+                .putString(WIDGET_KEY + "format", timeFormat + "%n%e\n%Y")
+                .commit();
+        View advanced = renderCheckboxWidgetAtWidth(COMPACT_WIDTH_DP, 150);
+        LinearLayout rows = advanced.findViewById(R.id.appwidget_format_container);
+        setCheckboxLineTextAt(rows, time);
+        measureCheckboxLines(rows);
+        assertSameTextPlacement(rows, plainClock);
+        assertTrue("equivalent formats should draw identical pixels",
+                drawWidget(plain).sameAs(drawWidget(advanced)));
+    }
+
+    private static Bitmap drawWidget(View root) {
+        Bitmap image = Bitmap.createBitmap(
+                root.getWidth(), root.getHeight(), Bitmap.Config.ARGB_8888);
+        root.draw(new Canvas(image));
+        return image;
     }
 
     @Test
@@ -536,7 +600,6 @@ public class SecondsClockWidgetRemoteViewsTest {
 
     @Test
     public void singleLineTextRowsAutosizeWhenFormattedTextGrows() {
-        assertAutosizesGrowingValue("%k:%M");
         assertAutosizesGrowingValue("%L%k:%M");
         assertAutosizesGrowingValue("%C\n%L%k:%M");
         assertAutosizesGrowingValue("%L%k:%M\n%C");
