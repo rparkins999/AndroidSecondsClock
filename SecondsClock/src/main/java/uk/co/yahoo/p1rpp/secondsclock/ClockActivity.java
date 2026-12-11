@@ -1,3 +1,4 @@
+
 /*
  * Copyright © 2022. Richard P. Parkins, M. A.
  * Released under GPL V3 or later
@@ -11,13 +12,32 @@ import android.os.Bundle;
 import android.view.MotionEvent;
 import android.view.View;
 
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+
+
 import androidx.annotation.Nullable;
 
 public class ClockActivity extends Activity_common
     implements View.OnLongClickListener
 {
-
     private ClockView m_clockView;
+
+    private void enableImmersiveMode() {
+        WindowInsetsControllerCompat controller =
+            WindowCompat.getInsetsController(
+                getWindow(),
+                getWindow().getDecorView()
+            );
+
+        controller.hide(WindowInsetsCompat.Type.systemBars());
+
+        controller.setSystemBarsBehavior(
+            WindowInsetsControllerCompat
+                .BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        );
+    }
 
     // doesn't do anything for now
     @Override
@@ -38,9 +58,14 @@ public class ClockActivity extends Activity_common
     protected void onResume() {
         m_key = "C";
         super.onResume();
+
+        enableImmersiveMode();
+
         m_topLayout.removeAllViews();
         m_topLayout.addView(m_clockView);
-        m_clockView.setHeight(getResources().getDisplayMetrics().heightPixels);
+        m_clockView.setHeight(
+            getResources().getDisplayMetrics().heightPixels
+        );
     }
 
     /* Touching the screen makes the clock go away.
@@ -58,5 +83,14 @@ public class ClockActivity extends Activity_common
     protected void onPause() {
         super.onPause();
         m_topLayout.removeAllViews();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+
+        if (hasFocus) {
+            enableImmersiveMode();
+        }
     }
 }
