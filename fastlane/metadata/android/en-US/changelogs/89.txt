@@ -1,0 +1,4 @@
+- Add configurable per-line color palettes to full-screen clocks and widgets in Checkbox and Advanced modes.
+- Align widget previews with home-screen text sizing and keep explicit line breaks in Advanced formats.
+- Add a setting for how long reported alarms remain relevant.
+- Refresh the F-Droid description and release history.
