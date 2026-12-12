@@ -17,6 +17,7 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.provider.AlarmClock;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.util.TypedValue;
@@ -184,12 +185,32 @@ public class MainActivity extends Activity_common
         }
     }
 
+    private void goSystemClockPage(String action) {
+        Intent intent = new Intent(action);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                      | Intent.FLAG_ACTIVITY_TASK_ON_HOME);
+        intent.addCategory(Intent.CATEGORY_DEFAULT);
+        try {
+            startActivity(intent);
+            finish();
+        } catch (Exception ignore) {
+            // Retain a useful fallback on clock apps without page-specific actions.
+            goSystemClock();
+        }
+    }
+
     @SuppressLint("ApplySharedPref")
     @Override
     public void onClick(View v) {
         switch (v.getId()) {
             case GO_SYSTEM_CLOCK:
                 goSystemClock();
+                break;
+            case GO_SYSTEM_TIMERS:
+                goSystemClockPage(AlarmClock.ACTION_SHOW_TIMERS);
+                break;
+            case GO_SYSTEM_ALARMS:
+                goSystemClockPage(AlarmClock.ACTION_SHOW_ALARMS);
                 break;
                 // GO_SECONDS_CLOCK isn't a main menu button
             case CONFIGURE_NEW_WIDGET:
@@ -252,6 +273,10 @@ public class MainActivity extends Activity_common
                 doToast(R.string.mainactivityhelp); return true;
             case GO_SYSTEM_CLOCK:
                 doToast(R.string.helpgosysclock); return true;
+            case GO_SYSTEM_TIMERS:
+                doToast(R.string.help_open_system_timers); return true;
+            case GO_SYSTEM_ALARMS:
+                doToast(R.string.help_open_system_alarms); return true;
             // GO_SECONDS_CLOCK isn't a main menu button
             case CONFIGURE_NEW_WIDGET:
                 doToast(R.string.helpconfignewwidget); return true;
@@ -310,6 +335,12 @@ public class MainActivity extends Activity_common
                 switch (m_prefs.getInt(key, CHOOSE_ACTION)) {
                     case GO_SYSTEM_CLOCK:
                         goSystemClock();
+                        break;
+                    case GO_SYSTEM_TIMERS:
+                        goSystemClockPage(AlarmClock.ACTION_SHOW_TIMERS);
+                        break;
+                    case GO_SYSTEM_ALARMS:
+                        goSystemClockPage(AlarmClock.ACTION_SHOW_ALARMS);
                         break;
                     case CONFIGURE_NEW_WIDGET:
                         m_prefs.edit().putInt("Wview", CONFIGURE).commit();
@@ -386,11 +417,15 @@ public class MainActivity extends Activity_common
         addMenuButtonGroup(lmain,
                 new int[] {
                     R.string.gosysclock,
+                    R.string.open_system_timers,
+                    R.string.open_system_alarms,
                     R.string.runnightclock,
                     R.string.confignightclock
                 },
                 new int[] {
                     GO_SYSTEM_CLOCK,
+                    GO_SYSTEM_TIMERS,
+                    GO_SYSTEM_ALARMS,
                     GO_NIGHT_CLOCK,
                     CONFIGURE_NIGHT_CLOCK
                 }, false);

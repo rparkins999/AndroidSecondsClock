@@ -47,6 +47,8 @@ public abstract class Activity_common extends Activity implements View.OnLongCli
     protected static final int GO_NIGHT_CLOCK = CONFIGURE_NIGHT_CLOCK + 1;
     protected static final int CHOOSE_ACTION = GO_NIGHT_CLOCK + 1;
     protected static final int GO_EXIT = CHOOSE_ACTION + 1;
+    protected static final int GO_SYSTEM_TIMERS = 0x53430001;
+    protected static final int GO_SYSTEM_ALARMS = 0x53430002;
 
     protected AppWidgetManager appWidgetManager;
     protected ComponentName secondsClockWidget;
