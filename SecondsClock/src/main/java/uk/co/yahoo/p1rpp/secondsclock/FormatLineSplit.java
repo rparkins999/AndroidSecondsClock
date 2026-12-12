@@ -33,7 +33,7 @@ final class FormatLineSplit {
         return splitLines(format, true);
     }
 
-    /** Splits format lines, optionally retaining the full-screen-only `%L` token. */
+    /** Splits format lines, optionally retaining the `%L` emphasis token as text. */
     static List<Line> splitLines(String format, boolean removeEmphasisMarkers) {
         List<Line> lines = new ArrayList<>();
         if (format == null) {
@@ -66,7 +66,7 @@ final class FormatLineSplit {
             }
 
             if (format.startsWith(ALARM_START, index)) {
-                if (insideAlarm || format.indexOf(ALARM_END,
+                if (insideAlarm || DateCommandFormat.alarmEndIndex(format,
                         index + ALARM_START.length()) < 0) {
                     line.append(ALARM_START);
                 } else {

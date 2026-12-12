@@ -207,6 +207,8 @@
     <string name="format_token_local_date" formatted="false">Localized date (%x)</string>
     <string name="format_token_local_time" formatted="false">Localized time (%X)</string>
     <string name="format_token_newline" formatted="false">New line (%n)</string>
+    <string name="widget_format_priority_section">Widget line size</string>
+    <string name="widget_format_priority_hint" formatted="false">Use %1 (smallest) through %9 (largest) anywhere on a text line. Ordinary unmarked lines use %5. Each line still fits its available space, so %9 may not fill the width.</string>
     <string name="format_token_percent" formatted="false">Literal % (%%)</string>
     <string name="format_token_analog_clock" formatted="false">Analog clock line (%C)</string>
     <string name="format_token_alarm" formatted="false">Alarm block (%&lt;…%&gt;)</string>

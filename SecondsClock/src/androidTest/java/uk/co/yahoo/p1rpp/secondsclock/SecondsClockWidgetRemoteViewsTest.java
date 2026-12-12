@@ -141,6 +141,29 @@ public class SecondsClockWidgetRemoteViewsTest {
     }
 
     @Test
+    public void numericPrioritiesSizeTextRowsAndKeepAnalogEmphasisAlignment() {
+        View root = renderFormat("%C\n%9%L%Q%Y%n%Y%n%1%Y");
+        LinearLayout container = root.findViewById(R.id.appwidget_format_container);
+        assertEquals(4, container.getChildCount());
+        assertEquals(R.id.widget_format_line, container.getChildAt(0).getId());
+        View largeRow = container.getChildAt(1);
+        View smallRow = container.getChildAt(3);
+        TextClock large = largeRow.findViewById(R.id.widget_format_text_block_clock);
+        TextClock normal = (TextClock) container.getChildAt(2);
+        TextClock small = smallRow.findViewById(R.id.widget_format_text_block_clock);
+        assertEquals("yyyy", large.getFormat24Hour().toString());
+        assertEquals("yyyy", small.getFormat24Hour().toString());
+        assertEquals(Gravity.TOP | Gravity.CENTER_HORIZONTAL, large.getGravity());
+        assertEquals(LineColors.colorForLine("clock", LineColors.NORMAL, 1),
+                large.getCurrentTextColor());
+        assertTrue(large.getTextSize() > normal.getTextSize());
+        assertTrue(normal.getTextSize() > small.getTextSize());
+        assertEquals(1, large.getMaxLines());
+        assertEquals(1, small.getMaxLines());
+        assertTrue(smallRow.getBottom() <= container.getHeight());
+    }
+
+    @Test
     public void analogTokenAppliesAsAVisibleDialRowBetweenTextRows() {
         View root = renderFormat("%H:%M\n%C\n%Y");
         LinearLayout container = root.findViewById(
