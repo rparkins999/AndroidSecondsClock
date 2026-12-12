@@ -190,11 +190,8 @@ public class SecondsClockWidget extends AppWidgetProvider {
                         ? android.view.View.GONE : android.view.View.VISIBLE);
 
         if (advancedFormatMode) {
-            if (prefs.getBoolean(key + "textStyleEmoji", false)) {
-                format = TextStyleEmoji.preferTextPresentation(format);
-            }
-            AnalogFormatRenderer.Result rendered = AnalogFormatRenderer.render(
-                    format, nextAlarmTime, true);
+            AnalogFormatRenderer.Result rendered = AnalogFormatRenderer.renderWidget(
+                    format, nextAlarmTime, prefs.getBoolean(key + "textStyleEmoji", false));
             addAdvancedFormat(context, views, rendered, prefs, fgcolour,
                     minWidth, maxHeight);
         } else if (checkboxAnalog) {
@@ -365,8 +362,7 @@ public class SecondsClockWidget extends AppWidgetProvider {
             return;
         }
         views.setInt(R.id.appwidget_format_container, "setGravity", android.view.Gravity.TOP);
-        float totalWeight = advancedFormatWeight(
-                rendered.lines, rendered.hasAnalog);
+        float totalWeight = AdvancedPreviewTextSizing.totalWeight(rendered);
         float density = context.getResources().getDisplayMetrics().density;
         float availableWidthPx = minWidth * density;
         float availableHeightPx = maxHeight * density;
@@ -388,10 +384,8 @@ public class SecondsClockWidget extends AppWidgetProvider {
                             LineColors.colorForLine(prefs, line.lineIndex), dialColor)
                     : dialColor;
             if (line.hands == null) {
-                addAdvancedTextLine(context, views, line.textPattern(),
-                        line.emphasized, rendered.hasAnalog,
-                        line.emphasized && rendered.hasAnalog && lineIndex > 0,
-                        lineColor);
+                addAdvancedTextLine(context, views, line,
+                        rendered.hasAnalog, lineIndex == 0, lineColor);
                 continue;
             }
 
@@ -415,34 +409,25 @@ public class SecondsClockWidget extends AppWidgetProvider {
     }
 
     private static void addAdvancedTextLine(
-            Context context, RemoteViews views, String pattern,
-            boolean emphasized, boolean formatHasAnalog,
-            boolean alignToPrevious, int textColor) {
-        int layout = emphasized
-                ? formatHasAnalog
-                        ? alignToPrevious
-                                ? R.layout.widget_format_text_line_emphasized
-                                : R.layout.widget_format_text_line_emphasized_centered
-                        : R.layout.widget_format_text_line_emphasized_compact
-                : R.layout.widget_format_text_block_compact;
+            Context context, RemoteViews views, AnalogFormatRenderer.Line line,
+            boolean formatHasAnalog, boolean isFirstRow, int textColor) {
+        int layout = AdvancedPreviewTextSizing.textRowLayout(
+                line.emphasized, formatHasAnalog, isFirstRow);
         RemoteViews text = new RemoteViews(context.getPackageName(), layout);
         text.setTextColor(R.id.widget_format_text_block_clock, textColor);
         text.setCharSequence(R.id.widget_format_text_block_clock,
-                "setFormat12Hour", pattern);
+                "setFormat12Hour", line.textPattern());
         text.setCharSequence(R.id.widget_format_text_block_clock,
-                "setFormat24Hour", pattern);
-        views.addView(R.id.appwidget_format_container, text);
-    }
-
-    private static float advancedFormatWeight(
-            java.util.List<AnalogFormatRenderer.Line> lines,
-            boolean formatHasAnalog) {
-        float totalWeight = 0.0F;
-        for (AnalogFormatRenderer.Line line : lines) {
-            totalWeight += AdvancedPreviewTextSizing.rowWeight(
-                    line.hands != null, line.emphasized, formatHasAnalog);
+                "setFormat24Hour", line.textPattern());
+        if (line.widgetLinePriority != 0) {
+            // RemoteViews on API 26 cannot assign a layout weight at runtime.
+            RemoteViews row = new RemoteViews(context.getPackageName(),
+                    AdvancedPreviewTextSizing.priorityRowLayout(line.widgetLinePriority));
+            row.addView(R.id.widget_priority_row, text);
+            views.addView(R.id.appwidget_format_container, row);
+        } else {
+            views.addView(R.id.appwidget_format_container, text);
         }
-        return totalWeight > 0.0F ? totalWeight : 1.0F;
     }
 
     private static void setAnalogHands(
