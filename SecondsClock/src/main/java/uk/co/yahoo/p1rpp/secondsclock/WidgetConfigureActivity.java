@@ -106,6 +106,8 @@ public class WidgetConfigureActivity extends ConfigureActivity
     private Button fgButton;
     private Button chooseButton;
     private CheckBox sysClockCheckBox;
+    private CheckBox systemTimersCheckBox;
+    private CheckBox systemAlarmsCheckBox;
     private CheckBox secondsClockCheckBox;
     private CheckBox configThisCheckBox;
     private CheckBox configNightClockCheckBox;
@@ -163,6 +165,12 @@ public class WidgetConfigureActivity extends ConfigureActivity
             case GO_SYSTEM_CLOCK:
                 doToast(R.string.helptouchsysclock);
                 return true;
+            case GO_SYSTEM_TIMERS:
+                doToast(R.string.helptouchsystimers);
+                return true;
+            case GO_SYSTEM_ALARMS:
+                doToast(R.string.helptouchsysalarms);
+                return true;
             case GO_SECONDS_CLOCK:
                 doToast(R.string.helptouchsecondsclock);
                 return true;
@@ -189,6 +197,8 @@ public class WidgetConfigureActivity extends ConfigureActivity
         if (!recursive) {
             recursive = true;
             sysClockCheckBox.setChecked(action == GO_SYSTEM_CLOCK);
+            systemTimersCheckBox.setChecked(action == GO_SYSTEM_TIMERS);
+            systemAlarmsCheckBox.setChecked(action == GO_SYSTEM_ALARMS);
             secondsClockCheckBox.setChecked(action == GO_SECONDS_CLOCK);
             configThisCheckBox.setChecked(action == CONFIGURE_EXISTING_WIDGET);
             configNightClockCheckBox.setChecked(action == CONFIGURE_NIGHT_CLOCK);
@@ -235,6 +245,8 @@ public class WidgetConfigureActivity extends ConfigureActivity
         int action = buttonView.getId();
         switch (action) {
             case GO_SYSTEM_CLOCK:
+            case GO_SYSTEM_TIMERS:
+            case GO_SYSTEM_ALARMS:
             case GO_SECONDS_CLOCK:
             case CONFIGURE_EXISTING_WIDGET:
             case CONFIGURE_NIGHT_CLOCK:
@@ -1255,6 +1267,8 @@ public class WidgetConfigureActivity extends ConfigureActivity
         lbuttons.setOrientation(LinearLayout.VERTICAL);
         lbuttons.addView(centredLabel(R.string.actionpage, LONGPRESSHELP));
         lbuttons.addView(sysClockCheckBox, lpWrapWrap);
+        lbuttons.addView(systemTimersCheckBox, lpWrapWrap);
+        lbuttons.addView(systemAlarmsCheckBox, lpWrapWrap);
         lbuttons.addView(secondsClockCheckBox, lpWrapWrap);
         lbuttons.addView(configThisCheckBox, lpWrapWrap);
         lbuttons.addView(configNightClockCheckBox, lpWrapWrap);
@@ -1548,6 +1562,16 @@ public class WidgetConfigureActivity extends ConfigureActivity
         sysClockCheckBox.setText(getString(R.string.gosysclock));
         sysClockCheckBox.setOnCheckedChangeListener(this);
         sysClockCheckBox.setOnLongClickListener(this);
+        systemTimersCheckBox = new CheckBox(this);
+        systemTimersCheckBox.setId(GO_SYSTEM_TIMERS);
+        systemTimersCheckBox.setText(R.string.open_system_timers);
+        systemTimersCheckBox.setOnCheckedChangeListener(this);
+        systemTimersCheckBox.setOnLongClickListener(this);
+        systemAlarmsCheckBox = new CheckBox(this);
+        systemAlarmsCheckBox.setId(GO_SYSTEM_ALARMS);
+        systemAlarmsCheckBox.setText(R.string.open_system_alarms);
+        systemAlarmsCheckBox.setOnCheckedChangeListener(this);
+        systemAlarmsCheckBox.setOnLongClickListener(this);
         secondsClockCheckBox = new CheckBox(this);
         secondsClockCheckBox.setId(GO_SECONDS_CLOCK);
         secondsClockCheckBox.setText(getString(R.string.gosecondsclock));
