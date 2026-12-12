@@ -100,6 +100,7 @@ public class WidgetConfigureActivity extends ConfigureActivity
     private CheckBox showTimeCheckBox;
     private CheckBox showSecondsCheckBox;
     private CheckBox showNextAlarmCheckBox;
+    private CheckBox relativeAlarmDayCheckBox;
     private CheckBox analogModeCheckBox;
     private CheckBox lineColorsCheckBox;
     private Button bgButton;
@@ -215,6 +216,7 @@ public class WidgetConfigureActivity extends ConfigureActivity
         }
         if (buttonView.getId() == NEXTALARM) {
             m_prefs.edit().putBoolean(m_key + "showNextAlarm", isChecked).apply();
+            relativeAlarmDayCheckBox.setVisibility(isChecked ? View.VISIBLE : View.GONE);
             updateFromCheckBox();
             return;
         }
@@ -520,7 +522,8 @@ public class WidgetConfigureActivity extends ConfigureActivity
             f.setCheckboxes(this, minWidth, maxHeight, 0,
                     showWeekDay, showShortDate, showMonthDay, showMonth,
                     showYear, showNextAlarmCheckBox != null
-                            && showNextAlarmCheckBox.isChecked(), nextAlarm);
+                            && showNextAlarmCheckBox.isChecked(), nextAlarm,
+                    m_prefs.getBoolean(m_key + RelativeAlarmFormat.PREFERENCE, false));
             CharSequence dateFormat12 = f.time12 + f.rest;
             CharSequence dateFormat24 = f.time24 + f.rest;
             if (LineColors.automaticEnabled(m_prefs, m_key)) {
@@ -540,13 +543,14 @@ public class WidgetConfigureActivity extends ConfigureActivity
             analogDateDemo.setVisibility(f.rest.isEmpty() ? View.GONE : View.VISIBLE);
             configureAnalogPreviewHands(analogDemo, true, true, showSeconds);
         } else if (advancedFormatMode) {
-            f.set(format, nextAlarm,
+            f.set(RelativeAlarmFormat.resolve(this, format, nextAlarm), nextAlarm,
                     m_prefs.getBoolean(m_key + "textStyleEmoji", false));
         } else {
             f.setCheckboxes(this, minWidth, maxHeight, showTime,
                     showWeekDay, showShortDate, showMonthDay, showMonth,
                     showYear, showNextAlarmCheckBox != null
-                            && showNextAlarmCheckBox.isChecked(), nextAlarm);
+                            && showNextAlarmCheckBox.isChecked(), nextAlarm,
+                    m_prefs.getBoolean(m_key + RelativeAlarmFormat.PREFERENCE, false));
         }
         demo.setTextColor(m_fgcolour);
         if (!checkboxAnalog
@@ -651,8 +655,9 @@ public class WidgetConfigureActivity extends ConfigureActivity
 
     private View makeAdvancedFormatPreview() {
         String format = getFormatForProfile(formatProfile);
+        Long nextAlarm = Formatter.getNextAlarmTime(this);
         AnalogFormatRenderer.Result rendered = AnalogFormatRenderer.render(
-                format, Formatter.getNextAlarmTime(this), true);
+                RelativeAlarmFormat.resolve(this, format, nextAlarm), nextAlarm, true);
         LinearLayout result = new LinearLayout(this);
         result.setOrientation(LinearLayout.VERTICAL);
         result.setBackgroundColor(m_bgcolour);
@@ -954,6 +959,7 @@ public class WidgetConfigureActivity extends ConfigureActivity
         editor.addView(showLongMonthCheckBox, lpWrapWrap);
         editor.addView(showYearCheckBox, lpWrapWrap);
         editor.addView(showNextAlarmCheckBox, lpWrapWrap);
+        editor.addView(relativeAlarmDayCheckBox, lpWrapWrap);
         editor.addView(lineColorsCheckBox, lpWrapWrap);
         TextView alarmHelp = new TextView(this);
         alarmHelp.setText(R.string.next_alarm_source_help);
@@ -1052,6 +1058,13 @@ public class WidgetConfigureActivity extends ConfigureActivity
                 new FormatToken(R.string.format_token_alarm, "%<%>", 2), null);
         addFormatTokenRow(guide,
                 new FormatToken(R.string.format_token_alarm_alternative, "%|", 2), null);
+        addFormatTokenRow(guide, new FormatToken(R.string.format_token_alarm_today, "%!"),
+                new FormatToken(R.string.format_token_alarm_tomorrow, "%+"));
+        addFormatTokenRow(guide, new FormatToken(R.string.format_token_alarm_later, "%~"), null);
+        addFormatTokenRow(guide, new FormatToken(R.string.format_token_relative_day, "%V"),
+                new FormatToken(R.string.format_token_relative_day_short, "%v"));
+        addFormatTokenRow(guide, new FormatToken(R.string.format_token_relative_alarm_example,
+                "%<ALM: %a %d.%m, %H:%M%!ALM: %V, %H:%M%+ALM: %v, %H:%M%|No alarm%>", 2), null);
         TextView alarmHint = new TextView(this);
         alarmHint.setText(R.string.widget_format_alarm_hint);
         guide.addView(alarmHint, lpMatchWrap);
@@ -1445,6 +1458,16 @@ public class WidgetConfigureActivity extends ConfigureActivity
                 m_prefs.getBoolean(m_key + "showNextAlarm", false));
         showNextAlarmCheckBox.setOnCheckedChangeListener(this);
         showNextAlarmCheckBox.setOnLongClickListener(this);
+        relativeAlarmDayCheckBox = new CheckBox(this);
+        relativeAlarmDayCheckBox.setText(R.string.relative_alarm_day);
+        relativeAlarmDayCheckBox.setChecked(
+                m_prefs.getBoolean(m_key + RelativeAlarmFormat.PREFERENCE, false));
+        relativeAlarmDayCheckBox.setVisibility(
+                showNextAlarmCheckBox.isChecked() ? View.VISIBLE : View.GONE);
+        relativeAlarmDayCheckBox.setOnCheckedChangeListener((button, checked) -> {
+            m_prefs.edit().putBoolean(m_key + RelativeAlarmFormat.PREFERENCE, checked).apply();
+            updateFromCheckBox();
+        });
         lineColorsCheckBox = new CheckBox(this);
         lineColorsCheckBox.setId(LINE_COLORS);
         lineColorsCheckBox.setText(R.string.line_color_automatic);

@@ -11,8 +11,6 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.text.format.DateFormat;
 
-import java.util.Locale;
-import java.util.TimeZone;
 
 class Formatter {
     public String time12;
@@ -90,7 +88,7 @@ class Formatter {
             Context context, int minWidth, int maxHeight,
             int showTime, int showWeekDay, int showShortDate,
             int showMonthDay, int showMonth, int showYear,
-            boolean showNextAlarm, Long nextAlarmTime) {
+            boolean showNextAlarm, Long nextAlarmTime, boolean relativeAlarmDay) {
         time12 = "";
         time24 = "";
         lines = 1;
@@ -169,10 +167,7 @@ class Formatter {
 
         if (showNextAlarm && nextAlarmTime != null) {
             boolean hadContent = time12.length() > 0 || restBuilder.length() > 0;
-            String alarmText = AlarmDisplayFormat.format(
-                    nextAlarmTime,
-                    context.getString(R.string.clock_alarm_prefix),
-                    Locale.getDefault(), TimeZone.getDefault());
+            String alarmText = AlarmDisplayFormat.format(context, nextAlarmTime, relativeAlarmDay);
             if (!alarmText.isEmpty()) {
                 if (hadContent) restBuilder.append("\n");
                 restBuilder.append(DateCommandFormat.literalPattern(alarmText));

@@ -323,6 +323,13 @@ public class ClockConfigureActivity extends ConfigureActivity
         addClockTokenSection(guide, R.string.widget_format_alarm_section);
         addClockTokenRow(guide, R.string.format_token_alarm, "%<%>", 2);
         addClockTokenRow(guide, R.string.format_token_alarm_alternative, "%|", 2);
+        addClockTokenRow(guide, R.string.format_token_alarm_today, "%!", 2);
+        addClockTokenRow(guide, R.string.format_token_alarm_tomorrow, "%+", 2);
+        addClockTokenRow(guide, R.string.format_token_alarm_later, "%~", 2);
+        addClockTokenRow(guide, R.string.format_token_relative_day, "%V", 2);
+        addClockTokenRow(guide, R.string.format_token_relative_day_short, "%v", 2);
+        addClockTokenRow(guide, R.string.format_token_relative_alarm_example,
+                "%<ALM: %a %d.%m, %H:%M%!ALM: %V, %H:%M%+ALM: %v, %H:%M%|No alarm%>", 2);
         TextView alarmHint = new TextView(this);
         alarmHint.setText(R.string.widget_format_alarm_hint);
         guide.addView(alarmHint, lpMatchWrap);
@@ -665,8 +672,21 @@ public class ClockConfigureActivity extends ConfigureActivity
             showNextAlarm.setText(R.string.show_next_alarm_any_app);
             showNextAlarm.setChecked(m_prefs.getBoolean("CshowNextAlarm", false));
             showNextAlarm.setOnLongClickListener(this);
-            showNextAlarm.setOnCheckedChangeListener(this);
             lboxes.addView(showNextAlarm);
+            CheckBox relativeAlarmDay = new CheckBox(this);
+            relativeAlarmDay.setText(R.string.relative_alarm_day);
+            relativeAlarmDay.setChecked(
+                    m_prefs.getBoolean("C" + RelativeAlarmFormat.PREFERENCE, false));
+            relativeAlarmDay.setVisibility(showNextAlarm.isChecked() ? View.VISIBLE : View.GONE);
+            relativeAlarmDay.setOnCheckedChangeListener((button, checked) -> {
+                m_prefs.edit().putBoolean("C" + RelativeAlarmFormat.PREFERENCE, checked).apply();
+                m_clockView.updateLayout();
+            });
+            lboxes.addView(relativeAlarmDay);
+            showNextAlarm.setOnCheckedChangeListener((button, checked) -> {
+                relativeAlarmDay.setVisibility(checked ? View.VISIBLE : View.GONE);
+                onCheckedChanged(button, checked);
+            });
             CheckBox automaticColors = new CheckBox(this);
             automaticColors.setId(LINE_COLORS);
             automaticColors.setText(R.string.line_color_automatic);

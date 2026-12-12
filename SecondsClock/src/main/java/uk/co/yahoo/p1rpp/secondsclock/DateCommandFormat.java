@@ -184,7 +184,7 @@ final class DateCommandFormat {
         return -1;
     }
 
-    private static int alarmEndIndex(String format, int start) {
+    static int alarmEndIndex(String format, int start) {
         for (int index = start; index < format.length();) {
             if (format.startsWith("%%", index)) {
                 index += 2;
