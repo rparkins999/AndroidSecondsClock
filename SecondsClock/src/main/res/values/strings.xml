@@ -14,6 +14,12 @@
     <string name="gosysclock">Go to system clock app</string>
     <string name="helpgosysclock">Opens the selected or detected system clock app.</string>
     <string name="helptouchsysclock">Touching the widget opens the selected or detected system clock app.</string>
+    <string name="open_system_timers">Open Timers</string>
+    <string name="open_system_alarms">Open Alarms</string>
+    <string name="helptouchsystimers">Touching the widget sends Android\'s standard SHOW_TIMERS action. The Clock app must support it.</string>
+    <string name="helptouchsysalarms">Touching the widget sends Android\'s standard SHOW_ALARMS action. The Clock app must support it.</string>
+    <string name="help_open_system_timers">Opens a Clock app that supports Android\'s SHOW_TIMERS action.</string>
+    <string name="help_open_system_alarms">Opens a Clock app that supports Android\'s SHOW_ALARMS action.</string>
     <string name="system_clock_not_found_title">System clock unavailable</string>
     <string name="system_clock_not_found_message">SecondsClock could not open a system clock app. Choose an app, or use SecondsClock\'s full-screen clock.</string>
     <string name="system_clock_permission_message">Android refused the timer action. Choose an app, or use SecondsClock\'s full-screen clock.</string>
