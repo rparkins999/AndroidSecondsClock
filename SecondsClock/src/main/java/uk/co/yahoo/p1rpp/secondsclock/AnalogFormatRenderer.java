@@ -38,14 +38,16 @@ final class AnalogFormatRenderer {
         final boolean randomColor;
         final int lineIndex;
         final AnalogFormat.Hands hands;
+        final int widgetLinePriority;
 
         Line(List<Part> parts, boolean emphasized, boolean randomColor,
-             int lineIndex, AnalogFormat.Hands hands) {
+             int lineIndex, AnalogFormat.Hands hands, int widgetLinePriority) {
             this.parts = parts;
             this.emphasized = emphasized;
             this.randomColor = randomColor;
             this.lineIndex = lineIndex;
             this.hands = hands;
+            this.widgetLinePriority = widgetLinePriority;
         }
 
         String textPattern() {
@@ -67,7 +69,7 @@ final class AnalogFormatRenderer {
         boolean usesUniformTextLayout() {
             if (hasAnalog) return false;
             for (Line line : lines) {
-                if (line.emphasized) return false;
+                if (line.emphasized || line.widgetLinePriority != 0) return false;
             }
             return true;
         }
@@ -88,8 +90,20 @@ final class AnalogFormatRenderer {
         return renderLines(formatLines, nextAlarmTime);
     }
 
+    static Result renderWidget(String format, Long nextAlarmTime, boolean preferTextStyleEmoji) {
+        if (format != null && preferTextStyleEmoji) {
+            format = TextStyleEmoji.preferTextPresentation(format);
+        }
+        return renderLines(FormatLineSplit.splitLines(format, true), nextAlarmTime, true);
+    }
+
     static Result renderLines(List<FormatLineSplit.Line> formatLines,
                               Long nextAlarmTime) {
+        return renderLines(formatLines, nextAlarmTime, false);
+    }
+
+    private static Result renderLines(List<FormatLineSplit.Line> formatLines,
+                                      Long nextAlarmTime, boolean parseWidgetLinePriority) {
         List<Line> lines = new ArrayList<>();
         boolean hasAnalog = false;
         boolean hasSecondHand = false;
@@ -102,7 +116,7 @@ final class AnalogFormatRenderer {
             if (hands != null) {
                 lines.add(new Line(Collections.singletonList(Part.analog()),
                         formatLine.emphasized, formatLine.randomColor,
-                        currentLineIndex, hands));
+                        currentLineIndex, hands, 0));
                 hasAnalog = true;
                 hasSecondHand |= hands.second;
                 continue;
@@ -110,7 +124,7 @@ final class AnalogFormatRenderer {
 
             DateCommandFormat.FormattedPattern converted =
                     DateCommandFormat.toTextClockPatternWithTimeRanges(
-                            formatLine.format, nextAlarmTime);
+                            formatLine.format, nextAlarmTime, parseWidgetLinePriority);
             if (converted.pattern.isEmpty() && formatLine.format.contains("%<")) {
                 continue;
             }
@@ -120,7 +134,7 @@ final class AnalogFormatRenderer {
             }
             lines.add(new Line(
                     parts, formatLine.emphasized, formatLine.randomColor,
-                    currentLineIndex, null));
+                    currentLineIndex, null, converted.widgetLinePriority));
         }
         return new Result(lines, hasAnalog, hasSecondHand);
     }

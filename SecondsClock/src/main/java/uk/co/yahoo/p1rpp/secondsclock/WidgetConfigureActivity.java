@@ -107,6 +107,8 @@ public class WidgetConfigureActivity extends ConfigureActivity
     private Button fgButton;
     private Button chooseButton;
     private CheckBox sysClockCheckBox;
+    private CheckBox systemTimersCheckBox;
+    private CheckBox systemAlarmsCheckBox;
     private CheckBox secondsClockCheckBox;
     private CheckBox configThisCheckBox;
     private CheckBox configNightClockCheckBox;
@@ -164,6 +166,12 @@ public class WidgetConfigureActivity extends ConfigureActivity
             case GO_SYSTEM_CLOCK:
                 doToast(R.string.helptouchsysclock);
                 return true;
+            case GO_SYSTEM_TIMERS:
+                doToast(R.string.helptouchsystimers);
+                return true;
+            case GO_SYSTEM_ALARMS:
+                doToast(R.string.helptouchsysalarms);
+                return true;
             case GO_SECONDS_CLOCK:
                 doToast(R.string.helptouchsecondsclock);
                 return true;
@@ -190,6 +198,8 @@ public class WidgetConfigureActivity extends ConfigureActivity
         if (!recursive) {
             recursive = true;
             sysClockCheckBox.setChecked(action == GO_SYSTEM_CLOCK);
+            systemTimersCheckBox.setChecked(action == GO_SYSTEM_TIMERS);
+            systemAlarmsCheckBox.setChecked(action == GO_SYSTEM_ALARMS);
             secondsClockCheckBox.setChecked(action == GO_SECONDS_CLOCK);
             configThisCheckBox.setChecked(action == CONFIGURE_EXISTING_WIDGET);
             configNightClockCheckBox.setChecked(action == CONFIGURE_NIGHT_CLOCK);
@@ -237,6 +247,8 @@ public class WidgetConfigureActivity extends ConfigureActivity
         int action = buttonView.getId();
         switch (action) {
             case GO_SYSTEM_CLOCK:
+            case GO_SYSTEM_TIMERS:
+            case GO_SYSTEM_ALARMS:
             case GO_SECONDS_CLOCK:
             case CONFIGURE_EXISTING_WIDGET:
             case CONFIGURE_NIGHT_CLOCK:
@@ -656,8 +668,10 @@ public class WidgetConfigureActivity extends ConfigureActivity
     private View makeAdvancedFormatPreview() {
         String format = getFormatForProfile(formatProfile);
         Long nextAlarm = Formatter.getNextAlarmTime(this);
-        AnalogFormatRenderer.Result rendered = AnalogFormatRenderer.render(
-                RelativeAlarmFormat.resolve(this, format, nextAlarm), nextAlarm, true);
+        format = RelativeAlarmFormat.resolve(this, format, nextAlarm);
+        AnalogFormatRenderer.Result rendered = AnalogFormatRenderer.renderWidget(
+                format, nextAlarm,
+                m_prefs.getBoolean(m_key + "textStyleEmoji", false));
         LinearLayout result = new LinearLayout(this);
         result.setOrientation(LinearLayout.VERTICAL);
         result.setBackgroundColor(m_bgcolour);
@@ -683,13 +697,7 @@ public class WidgetConfigureActivity extends ConfigureActivity
             }
             return result;
         }
-        float totalWeight = 0.0F;
-        for (AnalogFormatRenderer.Line line : rendered.lines) {
-            totalWeight += AdvancedPreviewTextSizing.rowWeight(
-                    line.hands != null, line.emphasized,
-                    rendered.hasAnalog);
-        }
-        if (totalWeight <= 0.0F) totalWeight = 1.0F;
+        float totalWeight = AdvancedPreviewTextSizing.totalWeight(rendered);
         float topOffsetPx = AdvancedPreviewTextSizing.topOffsetPx(
                 width, height, rendered.hasAnalog);
         result.setGravity(Gravity.TOP);
@@ -701,9 +709,6 @@ public class WidgetConfigureActivity extends ConfigureActivity
         for (int lineIndex = 0; lineIndex < rendered.lines.size(); ++lineIndex) {
             AnalogFormatRenderer.Line line = rendered.lines.get(lineIndex);
             int lineColor = advancedPreviewLineColor(line);
-            float weight = AdvancedPreviewTextSizing.rowWeight(
-                    line.hands != null, line.emphasized,
-                    rendered.hasAnalog);
             if (line.hands != null) {
                 LinearLayout row = new LinearLayout(this);
                 row.setOrientation(LinearLayout.HORIZONTAL);
@@ -720,10 +725,8 @@ public class WidgetConfigureActivity extends ConfigureActivity
                         0, ViewGroup.LayoutParams.MATCH_PARENT, 1.0F));
                 continue;
             }
-            addAdvancedFormatPreviewTextBlock(result, line.textPattern(),
-                    line.emphasized,
-                    line.emphasized && rendered.hasAnalog && lineIndex > 0,
-                    weight, lineColor);
+            addAdvancedFormatPreviewTextBlock(
+                    result, line, rendered.hasAnalog, lineIndex == 0, lineColor);
         }
         return result;
     }
@@ -734,21 +737,22 @@ public class WidgetConfigureActivity extends ConfigureActivity
     }
 
     private void addAdvancedFormatPreviewTextBlock(
-            LinearLayout result, String format,
-            boolean emphasized, boolean alignToPrevious,
-            float weight, int textColor) {
-        TextClock text = new TextClock(this);
-        text.setIncludeFontPadding(false);
-        text.setGravity(emphasized && alignToPrevious
-                ? Gravity.TOP | Gravity.CENTER_HORIZONTAL : Gravity.CENTER);
+            LinearLayout result, AnalogFormatRenderer.Line line,
+            boolean formatHasAnalog, boolean isFirstRow, int textColor) {
+        LinearLayout row = result;
+        if (line.widgetLinePriority != 0) {
+            row = (LinearLayout) getLayoutInflater().inflate(
+                    AdvancedPreviewTextSizing.priorityRowLayout(line.widgetLinePriority),
+                    result, false);
+            result.addView(row);
+        }
+        int layout = AdvancedPreviewTextSizing.textRowLayout(
+                line.emphasized, formatHasAnalog, isFirstRow);
+        TextClock text = (TextClock) getLayoutInflater().inflate(layout, row, false);
         text.setTextColor(textColor);
-        text.setMaxLines(1);
-        text.setFormat12Hour(format);
-        text.setFormat24Hour(format);
-        text.setAutoSizeTextTypeUniformWithConfiguration(
-                1, 3000, 1, TypedValue.COMPLEX_UNIT_PX);
-        result.addView(text, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, weight));
+        text.setFormat12Hour(line.textPattern());
+        text.setFormat24Hour(line.textPattern());
+        row.addView(text);
     }
 
     private void showPreview() {
@@ -1053,6 +1057,21 @@ public class WidgetConfigureActivity extends ConfigureActivity
         analogHint.setText(R.string.widget_format_analog_hint);
         guide.addView(analogHint, lpMatchWrap);
 
+        addGuideSection(guide, R.string.widget_format_priority_section);
+        TextView priorityHint = new TextView(this);
+        priorityHint.setText(R.string.widget_format_priority_hint);
+        guide.addView(priorityHint, lpMatchWrap);
+        for (int first = 1; first <= 9; first += 3) {
+            LinearLayout row = new LinearLayout(this);
+            for (int priority = first; priority < first + 3; ++priority) {
+                String token = "%" + priority;
+                row.addView(makeFormatTokenButton(token, token, token.length()),
+                        new LinearLayout.LayoutParams(
+                                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0F));
+            }
+            guide.addView(row, lpMatchWrap);
+        }
+
         addGuideSection(guide, R.string.widget_format_alarm_section);
         addFormatTokenRow(guide,
                 new FormatToken(R.string.format_token_alarm, "%<%>", 2), null);
@@ -1094,12 +1113,16 @@ public class WidgetConfigureActivity extends ConfigureActivity
     }
 
     private Button makeFormatTokenButton(FormatToken token) {
+        return makeFormatTokenButton(getText(token.labelResource),
+                token.insertion, token.cursorOffset);
+    }
+
+    private Button makeFormatTokenButton(CharSequence label, String token, int cursorOffset) {
         Button button = new Button(this);
-        button.setText(token.labelResource);
+        button.setText(label);
         button.setAllCaps(false);
         button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        button.setOnClickListener(v ->
-                insertFormatToken(token.insertion, token.cursorOffset));
+        button.setOnClickListener(v -> insertFormatToken(token, cursorOffset));
         return button;
     }
 
@@ -1268,6 +1291,8 @@ public class WidgetConfigureActivity extends ConfigureActivity
         lbuttons.setOrientation(LinearLayout.VERTICAL);
         lbuttons.addView(centredLabel(R.string.actionpage, LONGPRESSHELP));
         lbuttons.addView(sysClockCheckBox, lpWrapWrap);
+        lbuttons.addView(systemTimersCheckBox, lpWrapWrap);
+        lbuttons.addView(systemAlarmsCheckBox, lpWrapWrap);
         lbuttons.addView(secondsClockCheckBox, lpWrapWrap);
         lbuttons.addView(configThisCheckBox, lpWrapWrap);
         lbuttons.addView(configNightClockCheckBox, lpWrapWrap);
@@ -1571,6 +1596,16 @@ public class WidgetConfigureActivity extends ConfigureActivity
         sysClockCheckBox.setText(getString(R.string.gosysclock));
         sysClockCheckBox.setOnCheckedChangeListener(this);
         sysClockCheckBox.setOnLongClickListener(this);
+        systemTimersCheckBox = new CheckBox(this);
+        systemTimersCheckBox.setId(GO_SYSTEM_TIMERS);
+        systemTimersCheckBox.setText(R.string.open_system_timers);
+        systemTimersCheckBox.setOnCheckedChangeListener(this);
+        systemTimersCheckBox.setOnLongClickListener(this);
+        systemAlarmsCheckBox = new CheckBox(this);
+        systemAlarmsCheckBox.setId(GO_SYSTEM_ALARMS);
+        systemAlarmsCheckBox.setText(R.string.open_system_alarms);
+        systemAlarmsCheckBox.setOnCheckedChangeListener(this);
+        systemAlarmsCheckBox.setOnLongClickListener(this);
         secondsClockCheckBox = new CheckBox(this);
         secondsClockCheckBox.setId(GO_SECONDS_CLOCK);
         secondsClockCheckBox.setText(getString(R.string.gosecondsclock));

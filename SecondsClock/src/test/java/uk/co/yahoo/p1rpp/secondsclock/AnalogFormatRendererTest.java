@@ -114,6 +114,53 @@ public class AnalogFormatRendererTest {
     }
 
     @Test
+    public void widgetPrioritiesAreLineLocalAndKeepOtherLayoutMarkers() {
+        AnalogFormatRenderer.Result rendered = AnalogFormatRenderer.renderWidget(
+                "%%9%n%1%L%Q%Y%9\n%3%C%S\n%A", null, false);
+
+        assertEquals(4, rendered.lines.size());
+        assertEquals(DateCommandFormat.literalPattern("%9"), rendered.lines.get(0).textPattern());
+        assertEquals(0, rendered.lines.get(0).widgetLinePriority);
+        assertEquals(9, rendered.lines.get(1).widgetLinePriority);
+        assertEquals("yyyy", rendered.lines.get(1).textPattern());
+        assertTrue(rendered.lines.get(1).emphasized);
+        assertTrue(rendered.lines.get(1).randomColor);
+        assertEquals(0, rendered.lines.get(2).widgetLinePriority);
+        assertFalse(rendered.lines.get(2).hands.second);
+        assertEquals(0, rendered.lines.get(3).widgetLinePriority);
+    }
+
+    @Test
+    public void widgetPrioritiesFollowTheSelectedMultilineAlarmBranch() {
+        String format = "%H%<%n%9Alarm: %H%|%n%2Fallback: %H%>%n%A";
+        long alarmTime = 1_700_000_000_000L;
+
+        AnalogFormatRenderer.Result withAlarm = AnalogFormatRenderer.renderWidget(
+                format, alarmTime, false);
+        AnalogFormatRenderer.Result withoutAlarm = AnalogFormatRenderer.renderWidget(
+                format, null, false);
+
+        assertEquals(3, withAlarm.lines.size());
+        assertEquals(9, withAlarm.lines.get(1).widgetLinePriority);
+        assertEquals(DateCommandFormat.toTextClockPattern("%<Alarm: %H%>", alarmTime),
+                withAlarm.lines.get(1).textPattern());
+        assertEquals(3, withoutAlarm.lines.size());
+        assertEquals(2, withoutAlarm.lines.get(1).widgetLinePriority);
+        assertEquals("'Fallback: 'HH", withoutAlarm.lines.get(1).textPattern());
+        assertEquals(0, withoutAlarm.lines.get(2).widgetLinePriority);
+    }
+
+    @Test
+    public void onlyVisibleWidgetPriorityMarkersSelectWeightedLayout() {
+        String format = "%H%<%9%M%>%n%A";
+        assertTrue(AnalogFormatRenderer.renderWidget(format, null, false).usesUniformTextLayout());
+        assertFalse(AnalogFormatRenderer.renderWidget(
+                format, 1_700_000_000_000L, false).usesUniformTextLayout());
+        assertEquals(DateCommandFormat.literalPattern("%9"),
+                AnalogFormatRenderer.render("%9", null, true).lines.get(0).textPattern());
+    }
+
+    @Test
     public void clockMarkerInAlarmBlockOnlyRendersForSelectedBranch() {
         String format = "%<%C%|No alarm%>";
         long alarmTime = 1_700_000_000_000L;
