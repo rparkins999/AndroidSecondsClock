@@ -1,0 +1,4 @@
+- Add per-line sizing priorities for Advanced widget text.
+- Add widget actions for the system clock, timers, and alarms.
+- Add Today and Tomorrow alarm branches with customizable relative-day text.
+- Improve format guides and Global Settings layout.
