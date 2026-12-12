@@ -17,9 +17,10 @@ permissions:
   contents: read
 
 jobs:
-  select-matrix:
-    name: Select emulator matrix
+  prepare:
+    name: Prepare selected emulator inputs
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     outputs:
       include: ${{ steps.select.outputs.include }}
     steps:
@@ -42,16 +43,6 @@ jobs:
           fi
           echo "include=$selected_matrix" >> "$GITHUB_OUTPUT"
 
-  widget-host:
-    needs: select-matrix
-    name: RemoteViews seconds on API ${{ matrix.android-api }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.select-matrix.outputs.include) }}
-    steps:
       - name: Check out source
         uses: actions/checkout@v7
 
@@ -68,6 +59,113 @@ jobs:
           cmdline-tools-version: '15859902'
           packages: platform-tools
 
+      - name: Install shared SDK packages and build test APKs
+        run: |
+          sdkmanager --channel=3 --install 'platforms;android-28' 'build-tools;34.0.0' emulator
+          ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest
+          mkdir -p "$RUNNER_TEMP/widget-inputs"
+          tools_dir=$(dirname "$(dirname "$(realpath "$(command -v sdkmanager)")")")
+          tools_dir=${tools_dir#"$ANDROID_HOME"/}
+          printf '%s\n' "$tools_dir" > "$RUNNER_TEMP/widget-inputs/tools-dir"
+          tar -cf "$RUNNER_TEMP/widget-inputs/sdk.tar" -C "$ANDROID_HOME" \
+            "$tools_dir" platform-tools emulator
+          cp SecondsClock/build/outputs/apk/debug/SecondsClock-debug.apk \
+             SecondsClock/build/outputs/apk/androidTest/debug/SecondsClock-debug-androidTest.apk \
+             "$RUNNER_TEMP/widget-inputs/"
+
+      - name: Upload shared SDK and APKs
+        uses: actions/upload-artifact@v7
+        with:
+          name: widget-shared-inputs
+          path: ${{ runner.temp }}/widget-inputs/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Download selected system images
+        env:
+          SELECTED_MATRIX: ${{ steps.select.outputs.include }}
+        run: |
+          # A single SDK Manager invocation fetches metadata and installs only selected images.
+          mapfile -t packages < <(jq -r '.[] | ."image-package", "platforms;\(."avd-target")"' <<< "$SELECTED_MATRIX")
+          sdkmanager --channel=3 --install "${packages[@]}"
+          mkdir -p "$RUNNER_TEMP/widget-images"
+          while IFS=$'\t' read -r level image target; do
+            tar -cf "$RUNNER_TEMP/widget-images/$level.tar" -C "$ANDROID_HOME" \
+              "$image" "platforms/$target"
+            rm -rf -- "${ANDROID_HOME:?}/${image:?}"
+          done < <(jq -r '.[] | [."sdk-level", ."image-path", ."avd-target"] | @tsv' <<< "$SELECTED_MATRIX")
+
+      - name: Upload API 26 image
+        uses: actions/upload-artifact@v7
+        with:
+          name: widget-image-26
+          path: ${{ runner.temp }}/widget-images/26.tar
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload API 37.2 image
+        uses: actions/upload-artifact@v7
+        with:
+          name: widget-image-37.2
+          path: ${{ runner.temp }}/widget-images/37.2.tar
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload API 37.0 image
+        if: ${{ inputs.full_matrix }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: widget-image-37.0
+          path: ${{ runner.temp }}/widget-images/37.0.tar
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload Beta image
+        if: ${{ inputs.full_matrix }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: widget-image-37.2-beta3
+          path: ${{ runner.temp }}/widget-images/37.2-beta3.tar
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload Canary image
+        if: ${{ inputs.full_matrix }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: widget-image-canary-20261104
+          path: ${{ runner.temp }}/widget-images/canary-20261104.tar
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+  widget-host:
+    needs: prepare
+    name: RemoteViews seconds on API ${{ matrix.android-api }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.prepare.outputs.include) }}
+    steps:
+      - name: Download shared SDK and APKs
+        uses: actions/download-artifact@v8
+        with:
+          name: widget-shared-inputs
+          path: ${{ runner.temp }}/widget-inputs
+
+      - name: Download matching system image
+        uses: actions/download-artifact@v8
+        with:
+          name: widget-image-${{ matrix.sdk-level }}
+          path: ${{ runner.temp }}/widget-images
+
       - name: Enable KVM access
         if: ${{ !env.ACT }}
         run: |
@@ -75,30 +173,30 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Install Android emulator image
+      - name: Restore emulator inputs and create AVD
         env:
-          ANDROID_API: ${{ matrix.sdk-level }}
           ANDROID_IMAGE_PACKAGE: ${{ matrix.image-package }}
+          ANDROID_API: ${{ matrix.sdk-level }}
           ANDROID_IMAGE_PATH: ${{ matrix.image-path }}
           ANDROID_AVD_TARGET: ${{ matrix.avd-target }}
           ANDROID_AVD_DEVICE: ${{ matrix.avd-device }}
           ANDROID_AVD_HOME: ${{ runner.temp }}/android-avd
         run: |
-          set +o pipefail
-          yes | sdkmanager --licenses >/dev/null
-          set -o pipefail
-          sdkmanager --channel=3 --install \
-            'platforms;android-28' \
-            'build-tools;34.0.0' \
-            "platforms;android-${ANDROID_API}" \
-            "${ANDROID_IMAGE_PACKAGE}" \
-            emulator >/dev/null
+          export ANDROID_HOME="$RUNNER_TEMP/widget-sdk"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          mkdir -p "$ANDROID_HOME"
+          tar -xf "$RUNNER_TEMP/widget-inputs/sdk.tar" -C "$ANDROID_HOME"
+          tar -xf "$RUNNER_TEMP/widget-images/$ANDROID_API.tar" -C "$ANDROID_HOME"
+          tools_dir=$(cat "$RUNNER_TEMP/widget-inputs/tools-dir")
+          printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$ANDROID_HOME" "$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           mkdir -p "$ANDROID_AVD_HOME"
           avd_device_args=()
           if [[ -n "$ANDROID_AVD_DEVICE" ]]; then
             avd_device_args+=(--device "$ANDROID_AVD_DEVICE")
           fi
-          echo no | avdmanager create avd --force -n widget-test \
+          echo no | "$ANDROID_HOME/$tools_dir/bin/avdmanager" create avd --force -n widget-test \
             --package "${ANDROID_IMAGE_PACKAGE}" \
             "${avd_device_args[@]}" \
             --path "$ANDROID_AVD_HOME/widget-test.avd"
@@ -116,9 +214,6 @@ jobs:
           fi
           printf 'hw.cpu.ncore=2\ndisk.dataPartition.size=4G\n' \
             >> "$ANDROID_AVD_HOME/widget-test.avd/config.ini"
-
-      - name: Build AppWidgetHost compatibility APKs
-        run: ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest
 
       - name: Run AppWidgetHost compatibility test
         env:
@@ -255,19 +350,24 @@ jobs:
             exit 1
           fi
           # The Settings confirmation activity has no accessible root on some API 37.2 builds.
-          # Grant the test-only host permission before Gradle installs/runs instrumentation.
+          # Grant the test-only host permission before running instrumentation.
           timeout 30 adb -s emulator-5554 install -r \
-            SecondsClock/build/outputs/apk/debug/SecondsClock-debug.apk
+            "$RUNNER_TEMP/widget-inputs/SecondsClock-debug.apk"
           timeout 15 adb -s emulator-5554 shell appwidget grantbind \
             --package uk.co.yahoo.p1rpp.secondsclock.debug --user 0
-          ./gradlew --no-daemon connectedDebugAndroidTest
+          timeout 30 adb -s emulator-5554 install -r -t \
+            "$RUNNER_TEMP/widget-inputs/SecondsClock-debug-androidTest.apk"
+          adb -s emulator-5554 shell am instrument -w -r \
+            uk.co.yahoo.p1rpp.secondsclock.debug.test/androidx.test.runner.AndroidJUnitRunner \
+            | tr -d '\r' | tee "$RUNNER_TEMP/widget-instrumentation.txt"
+          grep -Eq '^OK \([1-9][0-9]* tests?\)$' "$RUNNER_TEMP/widget-instrumentation.txt"
 
       - name: Upload debug APK
         if: ${{ success() && matrix.sdk-level == '37.2' }}
         uses: actions/upload-artifact@v7
         with:
           name: seconds-clock-debug-apk
-          path: SecondsClock/build/outputs/apk/debug/SecondsClock-debug.apk
+          path: ${{ runner.temp }}/widget-inputs/SecondsClock-debug.apk
           if-no-files-found: error
           retention-days: 14
 
