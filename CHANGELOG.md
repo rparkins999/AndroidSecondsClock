@@ -2,6 +2,13 @@
 
 Release history, newest first. The number in parentheses is the Android version code.
 
+## 2.9.0 (90)
+
+- Add per-line sizing priorities for Advanced widget text.
+- Add widget actions for the system clock, timers, and alarms.
+- Add Today and Tomorrow alarm branches with customizable relative-day text.
+- Improve format guides and Global Settings layout.
+
 ## 2.8.0 (89)
 
 - Add configurable per-line color palettes to full-screen clocks and widgets in Checkbox and Advanced modes.
