@@ -74,27 +74,6 @@ public class GlobalSettingsActivity extends Activity_common
         help.setGravity(Gravity.CENTER_HORIZONTAL);
         page.addView(help, matchWrap());
 
-        addHeading(page, R.string.fullscreen_clock, CLOCK_HINT_HELP_ID);
-        CheckBox hideClockHint = new CheckBox(this);
-        hideClockHint.setId(CLOCK_HINT_CHECK_ID);
-        hideClockHint.setText(R.string.clock_system_bars_hint_setting);
-        hideClockHint.setChecked(m_prefs.getBoolean(
-                ClockActivity.PREF_SYSTEM_BARS_HINT_DISABLED, false));
-        hideClockHint.setOnCheckedChangeListener((buttonView, isChecked) ->
-                m_prefs.edit()
-                        .putBoolean(
-                                ClockActivity.PREF_SYSTEM_BARS_HINT_DISABLED,
-                                isChecked)
-                        .apply());
-        hideClockHint.setOnLongClickListener(view -> {
-            doToast(R.string.clock_system_bars_hint_setting_help);
-            return true;
-        });
-        page.addView(hideClockHint, matchWrap());
-        TextView clockHintHelp = new TextView(this);
-        clockHintHelp.setText(R.string.clock_system_bars_hint_setting_help);
-        page.addView(clockHintHelp, matchWrap());
-
         addHeading(page, R.string.system_clock_settings_title,
                 SYSTEM_CLOCK_HELP_ID);
         addSystemClockStatus(page);
@@ -118,6 +97,7 @@ public class GlobalSettingsActivity extends Activity_common
                 getString(R.string.alarm_max_age_button, ageOptions[selectedAge]),
                 ALARM_MAX_AGE_ID, R.string.alarm_age_settings_help);
         addLineColorSettings(page);
+        addClockHintSetting(page);
 
         addHeading(page, R.string.new_widget_defaults_title, 0);
         TextView defaultsHelp = new TextView(this);
@@ -135,6 +115,29 @@ public class GlobalSettingsActivity extends Activity_common
         m_topLayout.addView(scroll, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    private void addClockHintSetting(LinearLayout page) {
+        addHeading(page, R.string.fullscreen_clock, CLOCK_HINT_HELP_ID);
+        CheckBox hideClockHint = new CheckBox(this);
+        hideClockHint.setId(CLOCK_HINT_CHECK_ID);
+        hideClockHint.setText(R.string.clock_system_bars_hint_setting);
+        hideClockHint.setChecked(m_prefs.getBoolean(
+                ClockActivity.PREF_SYSTEM_BARS_HINT_DISABLED, false));
+        hideClockHint.setOnCheckedChangeListener((buttonView, isChecked) ->
+                m_prefs.edit()
+                        .putBoolean(
+                                ClockActivity.PREF_SYSTEM_BARS_HINT_DISABLED,
+                                isChecked)
+                        .apply());
+        hideClockHint.setOnLongClickListener(view -> {
+            doToast(R.string.clock_system_bars_hint_setting_help);
+            return true;
+        });
+        page.addView(hideClockHint, matchWrap());
+        TextView clockHintHelp = new TextView(this);
+        clockHintHelp.setText(R.string.clock_system_bars_hint_setting_help);
+        page.addView(clockHintHelp, matchWrap());
     }
 
     @Override
