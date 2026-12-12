@@ -59,7 +59,7 @@
     <string name="settings_manager">Settings Manager</string>
     <string name="settings_manager_help">Copy settings between current components and presets.</string>
     <string name="global_settings_button">Global Settings</string>
-    <string name="global_settings_help">Set the system clock app override, choose how long reported alarm times remain relevant, configure line colors, or set defaults for new widgets.</string>
+    <string name="global_settings_help">Set the system clock app override, choose how long reported alarm times remain relevant, configure line colors and the full-screen clock hint, or set defaults for new widgets.</string>
     <string name="global_settings_done">Back to main menu</string>
     <string name="line_color_settings_title">Line colors</string>
     <string name="line_color_settings_help" formatted="false">Choose the shared palette profile and seed used by automatic Checkbox-mode colors and by %Q lines in Advanced mode. Colors are chosen for black backgrounds; set the clock/widget background to black for the clearest result. Analog widget hands follow the line color on Android 16 and later; on Android 8–15, the platform hands remain white.</string>
@@ -265,6 +265,9 @@
     <string name="sevensegments">Seven-segment time font</string>
     <string name="sevensegmentshelp">Use a seven-segment font for time fields.</string>
     <string name="clockdemo">Half-size %1s preview. Tap to open the full-screen clock.</string>
+    <string name="clock_system_bars_hint">Pull down from the top quarter to show or hide the top and navigation bars. Tap to close the clock.</string>
+    <string name="clock_system_bars_hint_setting">Don\'t show the full-screen clock hint</string>
+    <string name="clock_system_bars_hint_setting_help">Show a brief hint each time the full-screen clock opens. The hint explains how to toggle the system bars and close the clock.</string>
     <string name="landscape">landscape</string>
     <string name="portrait">portrait</string>
     <string name="forcevertical">Stack time vertically</string>
