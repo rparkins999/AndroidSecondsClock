@@ -45,10 +45,17 @@ Common tokens:
 | `%n`, `%%` | New line, literal percent sign |
 | `%C` | Full-row analog clock |
 | `%Q` | Give this advanced-format line a seeded palette color |
+| `%1`–`%9` | Relative size priority for a widget text line |
 
 Put `%C` on its own line for a full-row analog dial; that line renders no text. On it, `%H`, `%M`,
 and `%S` suppress the matching hands instead of printing time fields. Elsewhere they print normally.
 A real newline or `%n` ends the clock line.
+
+For different text sizes on separate lines, try `%9%H:%M%n%3%A`. Ordinary unmarked lines use
+the same weight as `%5`. Existing `%L` markers still enlarge a line unless it has a numeric
+marker. If a line has several numeric markers, the last wins. Each line fits its available space,
+so `%9` may not fill the width. Numeric markers
+are widget-only and do not resize analog dials.
 
 Checkbox mode has a separate automatic-color setting for the full-screen clock and for each widget.
 In Advanced mode, use `%Q` on individual lines to color them explicitly. **Global Settings → Line
