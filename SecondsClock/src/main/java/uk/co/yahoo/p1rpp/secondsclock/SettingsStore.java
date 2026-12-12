@@ -43,7 +43,7 @@ final class SettingsStore {
             "formatSyncEnabled",
             "textStyleEmoji", "advancedFormatMode", "showTime", "showSeconds",
             "showWeekDay", "showShortDate", "showMonthDay", "showMonth",
-            "showYear", "showNextAlarm", "lineColorsEnabled", "format",
+            "showYear", "showNextAlarm", RelativeAlarmFormat.PREFERENCE, "lineColorsEnabled", "format",
             "formatHorizontal", "formatVertical", "formatProfile"};
     private static final String[] LINE_COLOR_SETTING_SUFFIXES = {
             "lineColorProfile", "lineColorSeed"};
@@ -56,13 +56,13 @@ final class SettingsStore {
             "formatPortrait", "formatLandscape", "formatSyncEnabled",
             "formatProfile", "textStyleEmoji", "fgcolour", "minBright",
             "alpha", "threshold", "onlyalpha", "7seg", "forcevertical",
-            "showNextAlarm", "advancedLargeTime", "lineColorsEnabled"};
+            "showNextAlarm", RelativeAlarmFormat.PREFERENCE, "advancedLargeTime", "lineColorsEnabled"};
     private static final String[] STRING_SETTINGS = {
             "format", "formatHorizontal", "formatVertical",
             "formatPortrait", "formatLandscape", "lineColorSeed"};
     private static final String[] BOOLEAN_SETTINGS = {
             "formatSyncEnabled", "textStyleEmoji", "advancedFormatMode",
-            "showNextAlarm", "analogMode", "showSeconds", "7seg", "forcevertical",
+            "showNextAlarm", RelativeAlarmFormat.PREFERENCE, "analogMode", "showSeconds", "7seg", "forcevertical",
             "advancedLargeTime", "lineColorsEnabled"};
 
     private SettingsStore() {}
@@ -454,6 +454,7 @@ final class SettingsStore {
         putDefault(values, "showMonth", 2);
         putDefault(values, "showYear", 1);
         putDefault(values, "showNextAlarm", false);
+        putDefault(values, RelativeAlarmFormat.PREFERENCE, false);
         putDefault(values, "lineColorsEnabled", false);
         putDefault(values, "formatProfile", 0);
     }
@@ -476,6 +477,7 @@ final class SettingsStore {
         putDefault(values, "7seg", false);
         putDefault(values, "forcevertical", false);
         putDefault(values, "showNextAlarm", false);
+        putDefault(values, RelativeAlarmFormat.PREFERENCE, false);
         putDefault(values, "advancedLargeTime", true);
         putDefault(values, "lineColorsEnabled", false);
     }

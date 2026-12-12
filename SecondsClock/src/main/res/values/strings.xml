@@ -6,6 +6,17 @@
 
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="widget">widget</string>
+    <string name="relative_alarm_day">Use Today or Tomorrow for the next alarm</string>
+    <string name="alarm_today">Today</string>
+    <string name="alarm_tomorrow">Tomorrow</string>
+    <string name="alarm_today_short">Tod</string>
+    <string name="alarm_tomorrow_short">Tom</string>
+    <string name="format_token_alarm_today" formatted="false">Today branch (%!)</string>
+    <string name="format_token_alarm_tomorrow" formatted="false">Tomorrow branch (%+)</string>
+    <string name="format_token_alarm_later" formatted="false">Later branch (%~)</string>
+    <string name="format_token_relative_day" formatted="false">Full relative alarm day (%V)</string>
+    <string name="format_token_relative_day_short" formatted="false">Short relative alarm day (%v)</string>
+    <string name="format_token_relative_alarm_example">Insert relative alarm example</string>
     <string name="clock">clock</string>
     <string name="app_name">SecondsClock</string>
     <string name="app_label">Seconds Clock</string>

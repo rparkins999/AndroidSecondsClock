@@ -31,6 +31,7 @@ final class SettingsTransferRules {
         putEffective(values, result, "showYear", 1);
         putEffective(values, result, "analogMode", false);
         putEffective(values, result, "showNextAlarm", false);
+        putEffective(values, result, RelativeAlarmFormat.PREFERENCE, false);
         putEffective(values, result, "formatSyncEnabled", true);
         putEffective(values, result, "textStyleEmoji", false);
         putEffective(values, result, "lineColorsEnabled", false);

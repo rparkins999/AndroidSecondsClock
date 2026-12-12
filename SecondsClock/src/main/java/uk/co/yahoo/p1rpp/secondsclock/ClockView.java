@@ -64,7 +64,6 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
-import java.util.TimeZone;
 
 @SuppressLint("ViewConstructor")
 class ClockView extends LinearLayout implements SensorEventListener {
@@ -540,11 +539,8 @@ class ClockView extends LinearLayout implements SensorEventListener {
     }
 
     private CharSequence formatNextAlarm(Long triggerTime) {
-        String text = AlarmDisplayFormat.format(
-                triggerTime,
-                m_owner.getString(R.string.clock_alarm_prefix),
-                Locale.getDefault(),
-                TimeZone.getDefault());
+        String text = AlarmDisplayFormat.format(m_owner, triggerTime,
+                m_prefs.getBoolean("C" + RelativeAlarmFormat.PREFERENCE, false));
         if (text.isEmpty() || m_sevenSegmentTypeface == null) return text;
         int timeStart = text.lastIndexOf(", ") + 2;
         if (timeStart < 2 || timeStart >= text.length()) return text;
@@ -607,6 +603,7 @@ class ClockView extends LinearLayout implements SensorEventListener {
             format = TextStyleEmoji.preferTextPresentation(format);
         }
         Long nextAlarmTime = Formatter.getNextAlarmTime(m_owner);
+        format = RelativeAlarmFormat.resolve(m_owner, format, nextAlarmTime);
         Long expiryTime = Formatter.getNextAlarmAgeExpiryTime(m_owner);
         if (m_visible && expiryTime != null) {
             long delay = expiryTime - System.currentTimeMillis();

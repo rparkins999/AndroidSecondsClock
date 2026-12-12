@@ -76,6 +76,20 @@ alarm is set:
 
 When set, alarm tokens use the alarm time; fallback tokens use the current time. Without `%|`, the
 block is hidden when no alarm is set. Android doesn't provide the alarm's label.
+
+For different formats by alarm day, use `%!` for Today, `%+` for Tomorrow, `%~` for Later,
+and `%|` for No alarm:
+
+```text
+%<ALM: %a %d.%m, %H:%M%!ALM: %V, %H:%M%+ALM: %v, %H:%M%|No alarm%>
+```
+
+Text before the first marker is the default for any existing alarm without its own branch.
+An explicitly empty branch hides the block for that case. `%V` and `%v` are the full and
+short relative day labels; they are empty for Later and No alarm. Days use the device's local
+calendar. In Checkbox mode, **Use Today or Tomorrow for the next alarm** replaces the weekday
+only for those two days.
+
 By default, reported alarm times are always shown. In **Global Settings**, choose **Always show** or
 ignore past alarm times after 1, 6, 12, 24, or 48 hours, or 7 days.
 

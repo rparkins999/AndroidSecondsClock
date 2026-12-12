@@ -104,6 +104,8 @@ public class SecondsClockWidget extends AppWidgetProvider {
                     .putInt(key + "showYear", prefs.getInt("WshowYear", 1))
                     .putBoolean(key + "showNextAlarm",
                             prefs.getBoolean("WshowNextAlarm", false))
+                    .putBoolean(key + RelativeAlarmFormat.PREFERENCE,
+                            prefs.getBoolean("W" + RelativeAlarmFormat.PREFERENCE, false))
                     .putBoolean(LineColors.enabledKey(key),
                             LineColors.automaticEnabled(prefs, "W"))
                     .putInt(key + "bgcolour", bgcolour)
@@ -190,6 +192,7 @@ public class SecondsClockWidget extends AppWidgetProvider {
                         ? android.view.View.GONE : android.view.View.VISIBLE);
 
         if (advancedFormatMode) {
+            format = RelativeAlarmFormat.resolve(context, format, nextAlarmTime);
             AnalogFormatRenderer.Result rendered = AnalogFormatRenderer.renderWidget(
                     format, nextAlarmTime, prefs.getBoolean(key + "textStyleEmoji", false));
             addAdvancedFormat(context, views, rendered, prefs, fgcolour,
@@ -214,7 +217,7 @@ public class SecondsClockWidget extends AppWidgetProvider {
                     prefs.getInt(key + "showMonth", 2),
                     prefs.getInt(key + "showYear", 1),
                     prefs.getBoolean(key + "showNextAlarm", false),
-                    nextAlarmTime);
+                    nextAlarmTime, prefs.getBoolean(key + RelativeAlarmFormat.PREFERENCE, false));
             CharSequence format12 = f.time12 + f.rest;
             CharSequence format24 = f.time24 + f.rest;
             float textSizePx = CheckboxFormatTextSizing.widgetTextSizePx(
@@ -250,7 +253,7 @@ public class SecondsClockWidget extends AppWidgetProvider {
                     prefs.getInt(key + "showMonth", 2),
                     prefs.getInt(key + "showYear", 1),
                     prefs.getBoolean(key + "showNextAlarm", false),
-                    nextAlarmTime);
+                    nextAlarmTime, prefs.getBoolean(key + RelativeAlarmFormat.PREFERENCE, false));
             CharSequence format12 = f.time12 + f.rest;
             CharSequence format24 = f.time24 + f.rest;
             float textSizePx = CheckboxFormatTextSizing.widgetTextSizePx(
