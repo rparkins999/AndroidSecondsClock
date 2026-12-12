@@ -19,6 +19,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -37,6 +38,8 @@ public class GlobalSettingsActivity extends Activity_common
     private static final int LINE_COLOR_PROFILE_ID = DONE_ID + 3;
     private static final int LINE_COLOR_COPY_ID = DONE_ID + 4;
     private static final int LINE_COLOR_REGENERATE_ID = DONE_ID + 5;
+    private static final int CLOCK_HINT_HELP_ID = LINE_COLOR_REGENERATE_ID + 1;
+    private static final int CLOCK_HINT_CHECK_ID = CLOCK_HINT_HELP_ID + 1;
     private EditText lineColorSeedInput;
     private boolean lineColorSeedDirty;
 
@@ -70,6 +73,27 @@ public class GlobalSettingsActivity extends Activity_common
         help.setText(R.string.global_settings_help);
         help.setGravity(Gravity.CENTER_HORIZONTAL);
         page.addView(help, matchWrap());
+
+        addHeading(page, R.string.fullscreen_clock, CLOCK_HINT_HELP_ID);
+        CheckBox hideClockHint = new CheckBox(this);
+        hideClockHint.setId(CLOCK_HINT_CHECK_ID);
+        hideClockHint.setText(R.string.clock_system_bars_hint_setting);
+        hideClockHint.setChecked(m_prefs.getBoolean(
+                ClockActivity.PREF_SYSTEM_BARS_HINT_DISABLED, false));
+        hideClockHint.setOnCheckedChangeListener((buttonView, isChecked) ->
+                m_prefs.edit()
+                        .putBoolean(
+                                ClockActivity.PREF_SYSTEM_BARS_HINT_DISABLED,
+                                isChecked)
+                        .apply());
+        hideClockHint.setOnLongClickListener(view -> {
+            doToast(R.string.clock_system_bars_hint_setting_help);
+            return true;
+        });
+        page.addView(hideClockHint, matchWrap());
+        TextView clockHintHelp = new TextView(this);
+        clockHintHelp.setText(R.string.clock_system_bars_hint_setting_help);
+        page.addView(clockHintHelp, matchWrap());
 
         addHeading(page, R.string.system_clock_settings_title,
                 SYSTEM_CLOCK_HELP_ID);
@@ -140,6 +164,11 @@ public class GlobalSettingsActivity extends Activity_common
                 || view.getId() == LINE_COLOR_COPY_ID
                 || view.getId() == LINE_COLOR_REGENERATE_ID) {
             doToast(R.string.line_color_settings_help);
+            return true;
+        }
+        if (view.getId() == CLOCK_HINT_HELP_ID
+                || view.getId() == CLOCK_HINT_CHECK_ID) {
+            doToast(R.string.clock_system_bars_hint_setting_help);
             return true;
         }
         return false;

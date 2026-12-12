@@ -12,6 +12,7 @@ import android.os.Bundle;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.widget.Toast;
 
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -24,11 +25,14 @@ public class ClockActivity extends Activity_common
     implements View.OnLongClickListener
 {
     private static final String STATE_IMMERSIVE_MODE = "immersiveMode";
-    private static final String PREF_SYSTEM_BARS_HINT_SHOWN =
-        "ClockSystemBarsHintShown";
+    private static final String STATE_SYSTEM_BARS_HINT_SHOWN =
+        "systemBarsHintShown";
+    static final String PREF_SYSTEM_BARS_HINT_DISABLED =
+        "ClockSystemBarsHintDisabled";
 
     private ClockView m_clockView;
     private boolean m_immersiveModeEnabled = true;
+    private boolean m_systemBarsHintShown;
     private float m_touchStartX;
     private float m_touchStartY;
     private boolean m_touchStartedInTopQuarter;
@@ -75,6 +79,9 @@ public class ClockActivity extends Activity_common
             m_immersiveModeEnabled = savedInstanceState.getBoolean(
                 STATE_IMMERSIVE_MODE, true
             );
+            m_systemBarsHintShown = savedInstanceState.getBoolean(
+                STATE_SYSTEM_BARS_HINT_SHOWN, false
+            );
         }
         setContentView(R.layout.generic_layout);
         m_topLayout = findViewById(R.id.genericlayout);
@@ -95,10 +102,15 @@ public class ClockActivity extends Activity_common
             getResources().getDisplayMetrics().heightPixels
         );
 
-        if (!m_prefs.getBoolean(PREF_SYSTEM_BARS_HINT_SHOWN, false)) {
-            doToast(R.string.clock_system_bars_hint);
-            m_prefs.edit().putBoolean(PREF_SYSTEM_BARS_HINT_SHOWN, true).apply();
+        if (!m_systemBarsHintShown
+            && !m_prefs.getBoolean(PREF_SYSTEM_BARS_HINT_DISABLED, false)) {
+            Toast.makeText(
+                this,
+                R.string.clock_system_bars_hint,
+                Toast.LENGTH_SHORT
+            ).show();
         }
+        m_systemBarsHintShown = true;
     }
 
     /* A tap makes the clock go away. A pull-down beginning in the top
@@ -160,6 +172,7 @@ public class ClockActivity extends Activity_common
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putBoolean(STATE_IMMERSIVE_MODE, m_immersiveModeEnabled);
+        outState.putBoolean(STATE_SYSTEM_BARS_HINT_SHOWN, m_systemBarsHintShown);
     }
 
     @Override
