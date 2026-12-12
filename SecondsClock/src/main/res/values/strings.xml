@@ -11,12 +11,12 @@
     <string name="alarm_tomorrow">Tomorrow</string>
     <string name="alarm_today_short">Tod</string>
     <string name="alarm_tomorrow_short">Tom</string>
-    <string name="format_token_alarm_today" formatted="false">Today branch (%!)</string>
-    <string name="format_token_alarm_tomorrow" formatted="false">Tomorrow branch (%+)</string>
-    <string name="format_token_alarm_later" formatted="false">Later branch (%~)</string>
-    <string name="format_token_relative_day" formatted="false">Full relative alarm day (%V)</string>
-    <string name="format_token_relative_day_short" formatted="false">Short relative alarm day (%v)</string>
-    <string name="format_token_relative_alarm_example">Insert relative alarm example</string>
+    <string name="format_token_alarm_today" formatted="false">Today (%!)</string>
+    <string name="format_token_alarm_tomorrow" formatted="false">Tomorrow (%+)</string>
+    <string name="format_token_alarm_later" formatted="false">Later (%~)</string>
+    <string name="format_token_relative_day" formatted="false">Full day label (%V)</string>
+    <string name="format_token_relative_day_short" formatted="false">Short day label (%v)</string>
+    <string name="format_token_relative_alarm_example">Insert alarm example</string>
     <string name="clock">clock</string>
     <string name="app_name">SecondsClock</string>
     <string name="app_label">Seconds Clock</string>
@@ -76,16 +76,16 @@
     <string name="settings_manager">Settings Manager</string>
     <string name="settings_manager_help">Copy settings between current components and presets.</string>
     <string name="global_settings_button">Global Settings</string>
-    <string name="global_settings_help">Set the system clock app override, choose how long reported alarm times remain relevant, configure line colors and the full-screen clock hint, or set defaults for new widgets.</string>
+    <string name="global_settings_help">Set clock and alarm options, line colors, the full-screen hint, and new-widget defaults.</string>
     <string name="global_settings_done">Back to main menu</string>
     <string name="line_color_settings_title">Line colors</string>
-    <string name="line_color_settings_help" formatted="false">Choose the shared palette profile and seed used by automatic Checkbox-mode colors and by %Q lines in Advanced mode. Colors are chosen for black backgrounds; set the clock/widget background to black for the clearest result. Analog widget hands follow the line color on Android 16 and later; on Android 8–15, the platform hands remain white.</string>
+    <string name="line_color_settings_help" formatted="false">Palette and seed for automatic Checkbox colors and %Q lines. Best on black backgrounds. Hands match line colors on Android 16+; older Android keeps them white.</string>
     <string name="line_color_automatic">Automatically color Checkbox-mode lines</string>
-    <string name="line_color_automatic_help" formatted="false">This setting applies only to this clock or widget in Checkbox mode. Advanced mode colors only lines marked with %Q. The shared palette profile and seed are in Global Settings → Line colors.</string>
+    <string name="line_color_automatic_help" formatted="false">Automatic colors apply in Checkbox mode. In Advanced mode, mark lines with %Q. Set the shared palette and seed in Global Settings → Line colors.</string>
     <string name="line_color_profile_button">Color-vision profile: %1$s</string>
     <string name="line_color_profile_title">Color-vision profile</string>
     <string name="line_color_seed_label">Color seed</string>
-    <string name="line_color_seed_hint">Any text; the same seed gives the same line colors</string>
+    <string name="line_color_seed_hint">Same seed gives the same colors</string>
     <string name="line_color_copy_seed">Copy seed</string>
     <string name="line_color_regenerate_seed">Regenerate seed</string>
     <string name="line_color_seed_copied">Color seed copied</string>
@@ -105,7 +105,7 @@
     <string name="new_widget_defaults_help">Choose the settings that will be used when you add a new widget.</string>
     <string name="configure_new_widget_defaults">Configure new-widget defaults</string>
     <string name="alarm_age_settings_title">Alarm time age</string>
-    <string name="alarm_age_settings_help">Choose how long a reported alarm remains relevant after its time has passed. Always show keeps reported alarms visible regardless of age.</string>
+    <string name="alarm_age_settings_help">Choose how long past alarm times stay visible. Always show ignores age.</string>
     <string name="alarm_max_age_button">Past alarm limit: %1$s</string>
     <string name="alarm_max_age_dialog_title">When should a past alarm be treated as stale?</string>
     <string-array name="alarm_max_age_options">
@@ -187,51 +187,51 @@
     <string name="format_profile_landscape">Landscape</string>
     <string name="widget_format_profile_hint">Sync shares one format; otherwise size picks Horizontal/Vertical. Breaks stay fixed; text scales.</string>
     <string name="clock_format_label">Full-screen clock format</string>
-    <string name="clock_format_caption" formatted="false">Advanced mode accepts tokens. Put %C on its own line for a full-row analog dial; checkbox mode keeps the automatic layout.</string>
+    <string name="clock_format_caption" formatted="false">Advanced mode uses tokens; put %C alone on a line for an analog dial.</string>
     <string name="clock_format_profile_hint">Sync shares one format; otherwise orientation selects Portrait or Landscape.</string>
     <string name="clock_format_input_hint">Tap the box below to type.</string>
     <string name="clock_format_guide_title">Date and time tokens</string>
     <string name="clock_format_guide_hint">Tokens are case-sensitive. Tap to insert; Enter adds a line.</string>
-    <string name="clock_format_seconds_help" formatted="false">Advanced formats use %S to suppress the analog second hand or show digital seconds; the slider affects checkbox mode only.</string>
-    <string name="format_token_hand_selector_hint" formatted="false">Put %C on its own line. Add %H, %M, or %S on that line to hide the matching hand.</string>
-    <string name="format_token_large_line" formatted="false">Emphasize line (%L)</string>
-    <string name="clock_format_landscape_emphasis_hint" formatted="false">Put %L before a line to enlarge it; the marker stays hidden. Other lines keep room for details.</string>
+    <string name="clock_format_seconds_help" formatted="false">In Advanced mode, %S shows seconds or hides the analog second hand. The slider affects Checkbox mode.</string>
+    <string name="format_token_hand_selector_hint" formatted="false">On a %C line, %H, %M, or %S hides that hand.</string>
+    <string name="format_token_large_line" formatted="false">Emphasize (%L)</string>
+    <string name="clock_format_landscape_emphasis_hint" formatted="false">Put %L before a line to enlarge it; other lines retain more detail.</string>
     <string name="clock_alarm_prefix">ALM:</string>
     <string name="widget_format_label">Widget text format</string>
-    <string name="widget_format_hint" formatted="false">Example: %&lt;ALARM %H:%M%|%nNO ALARM%&gt;</string>
+    <string name="widget_format_hint" formatted="false">e.g. %&lt;ALARM %H:%M%|%nNO ALARM%&gt;</string>
     <string name="widget_format_caption">Tap the box below to type.</string>
-    <string name="widget_format_help" formatted="false">%&lt; starts an alarm block; %&gt; ends it. %| separates alarm text from the no-alarm fallback. Alarm tokens use alarm time; fallback tokens use current time.</string>
+    <string name="widget_format_help" formatted="false">%&lt;…%&gt; marks alarm text; %| starts fallback text. Alarm tokens use alarm time; fallback tokens use now.</string>
     <string name="widget_format_guide_title">Date and time tokens</string>
     <string name="widget_format_guide_hint">Tokens are case-sensitive. Tap to insert; Enter adds a line.</string>
     <string name="widget_format_time_section">Time</string>
     <string name="widget_format_date_section">Date</string>
     <string name="widget_format_other_section">Other</string>
     <string name="widget_format_alarm_section">Alarm</string>
-    <string name="format_token_hour24" formatted="false">Hour (24-hour, %H)</string>
-    <string name="format_token_hour12" formatted="false">Hour (12-hour, %I)</string>
+    <string name="format_token_hour24" formatted="false">24-hour hour (%H)</string>
+    <string name="format_token_hour12" formatted="false">12-hour hour (%I)</string>
     <string name="format_token_minute" formatted="false">Minute (%M)</string>
     <string name="format_token_second" formatted="false">Second (%S)</string>
     <string name="format_token_ampm" formatted="false">AM/PM (%p)</string>
     <string name="format_token_short_weekday" formatted="false">Short weekday (%a)</string>
-    <string name="format_token_full_weekday" formatted="false">Full weekday (%A)</string>
+    <string name="format_token_full_weekday" formatted="false">Weekday (%A)</string>
     <string name="format_token_short_month" formatted="false">Short month (%b)</string>
-    <string name="format_token_full_month" formatted="false">Full month (%B)</string>
-    <string name="format_token_day" formatted="false">Day, zero-padded (%d)</string>
-    <string name="format_token_day_unpadded" formatted="false">Day, no leading zero (%e)</string>
-    <string name="format_token_month" formatted="false">Month number (%m)</string>
+    <string name="format_token_full_month" formatted="false">Month (%B)</string>
+    <string name="format_token_day" formatted="false">Day, 2 digits (%d)</string>
+    <string name="format_token_day_unpadded" formatted="false">Day, no padding (%e)</string>
+    <string name="format_token_month" formatted="false">Month (%m)</string>
     <string name="format_token_year" formatted="false">Year (%Y)</string>
     <string name="format_token_iso_date" formatted="false">ISO date (%F)</string>
-    <string name="format_token_local_date" formatted="false">Localized date (%x)</string>
-    <string name="format_token_local_time" formatted="false">Localized time (%X)</string>
+    <string name="format_token_local_date" formatted="false">Local date (%x)</string>
+    <string name="format_token_local_time" formatted="false">Local time (%X)</string>
     <string name="format_token_newline" formatted="false">New line (%n)</string>
     <string name="widget_format_priority_section">Widget line size</string>
-    <string name="widget_format_priority_hint" formatted="false">Use %1 (smallest) through %9 (largest) anywhere on a text line. Ordinary unmarked lines use %5. Each line still fits its available space, so %9 may not fill the width.</string>
+    <string name="widget_format_priority_hint" formatted="false">Line size: %1 small to %9 large. Default: %5. Lines fit available space.</string>
     <string name="format_token_percent" formatted="false">Literal % (%%)</string>
-    <string name="format_token_analog_clock" formatted="false">Analog clock line (%C)</string>
+    <string name="format_token_analog_clock" formatted="false">Analog dial (%C)</string>
     <string name="format_token_alarm" formatted="false">Alarm block (%&lt;…%&gt;)</string>
-    <string name="format_token_alarm_alternative" formatted="false">No-alarm text (%|)</string>
-    <string name="widget_format_alarm_hint" formatted="false">The next alarm from any app selects text before %|. Text after %| is the no-alarm fallback. Keep line breaks inside the markers.</string>
-    <string name="widget_format_analog_hint" formatted="false">Put %C on its own line. Add %H, %M, or %S on that line to hide the matching hand. In widgets, the dial face follows the line color; hands match on Android 16 and later, but remain white on Android 8–15.</string>
+    <string name="format_token_alarm_alternative" formatted="false">No-alarm fallback (%|)</string>
+    <string name="widget_format_alarm_hint" formatted="false">Alarm set: text before %|. No alarm: text after it. Keep line breaks inside %&lt;…%&gt;.</string>
+    <string name="widget_format_analog_hint" formatted="false">Put %C alone on a line; add %H, %M, or %S to hide a hand. The dial follows line color; hands match on Android 16+ and stay white on older Android.</string>
     <string name="show_short_weekday">Short weekday</string>
     <string name="showshortweekdayhelp">Shows the localized short weekday in %1s.</string>
     <string name="show_long_weekday">Full weekday</string>
@@ -285,8 +285,8 @@
     <string name="sevensegmentshelp">Use a seven-segment font for time fields.</string>
     <string name="clockdemo">Half-size %1s preview. Tap to open the full-screen clock.</string>
     <string name="clock_system_bars_hint">Pull down from the top quarter to show or hide the top and navigation bars. Tap to close the clock.</string>
-    <string name="clock_system_bars_hint_setting">Don\'t show the full-screen clock hint</string>
-    <string name="clock_system_bars_hint_setting_help">Show a brief hint each time the full-screen clock opens. The hint explains how to toggle the system bars and close the clock.</string>
+    <string name="clock_system_bars_hint_setting">Hide the full-screen clock hint</string>
+    <string name="clock_system_bars_hint_setting_help">Shows how to toggle system bars and close the clock.</string>
     <string name="landscape">landscape</string>
     <string name="portrait">portrait</string>
     <string name="forcevertical">Stack time vertically</string>

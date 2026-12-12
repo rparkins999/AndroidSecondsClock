@@ -1061,9 +1061,10 @@ public class WidgetConfigureActivity extends ConfigureActivity
         TextView priorityHint = new TextView(this);
         priorityHint.setText(R.string.widget_format_priority_hint);
         guide.addView(priorityHint, lpMatchWrap);
-        for (int first = 1; first <= 9; first += 3) {
+        for (int first : new int[] {1, 5}) {
+            int last = first == 1 ? 4 : 9;
             LinearLayout row = new LinearLayout(this);
-            for (int priority = first; priority < first + 3; ++priority) {
+            for (int priority = first; priority <= last; ++priority) {
                 String token = "%" + priority;
                 row.addView(makeFormatTokenButton(token, token, token.length()),
                         new LinearLayout.LayoutParams(
