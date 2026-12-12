@@ -59,6 +59,9 @@ jobs:
           cmdline-tools-version: '15859902'
           packages: platform-tools
 
+      - name: Restore Gradle dependency cache
+        uses: gradle/actions/setup-gradle@v6
+
       - name: Install shared SDK packages and build test APKs
         run: |
           sdkmanager --channel=3 --install 'platforms;android-28' 'build-tools;34.0.0' emulator
